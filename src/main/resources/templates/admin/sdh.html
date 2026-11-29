@@ -58,10 +58,11 @@
 <div class="container-fluid">
     <div class="row">
         <!-- Sidebar quản trị chung -->
-        <aside th:replace="~{admin/layout :: admin_sidebar('orders')}"></aside>
+        <aside th:replace="~{admin/layout :: admin_sidebar('online_orders')}"></aside>
 
         <!-- Main Content -->
         <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
+            <div th:replace="~{admin/layout :: admin_topbar('Cập Nhật Đơn Hàng Online')}"></div>
 
             <!-- Header Tiêu Đề & Nút Quay Lại -->
             <div class="d-flex flex-wrap justify-content-between align-items-center pb-3 mb-4 border-bottom">
