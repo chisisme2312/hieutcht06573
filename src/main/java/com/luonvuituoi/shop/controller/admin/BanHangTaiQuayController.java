@@ -172,7 +172,7 @@ public class BanHangTaiQuayController {
         model.addAttribute("chiTietHoaDon", chiTiet);
 
         String bId = (bankId != null && !bankId.isBlank()) ? bankId.trim() : "MB";
-        String accNum = (accountNumber != null && !accountNumber.isBlank()) ? accountNumber.trim() : "0987654321";
+        String accNum = (accountNumber != null && !accountNumber.isBlank()) ? accountNumber.trim() : "0989792893";
         String accName = (accountName != null && !accountName.isBlank()) ? accountName.trim() : "LUON VUI TUOI SHOP";
 
         String info = URLEncoder.encode("Thanh toan " + hd.getMaHoaDon(), StandardCharsets.UTF_8);
