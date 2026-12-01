@@ -324,7 +324,9 @@
 
                     <!-- Lặp qua sản phẩm trong đơn -->
                     <div class="order-item" th:each="chiTiet : ${donHang.danhSachChiTiet}">
-                        <img src="https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=300" th:alt="${chiTiet.sanPhamChiTiet.sanPham.tenSanPham}">
+                        <img src="https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=300" 
+                             onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=300';"
+                             th:alt="${chiTiet.sanPhamChiTiet.sanPham.tenSanPham}">
                         <div class="flex-grow-1">
                             <a th:href="@{'/san-pham/' + ${chiTiet.sanPhamChiTiet.sanPham.id}}" class="item-title" th:text="${chiTiet.sanPhamChiTiet.sanPham.tenSanPham}">Áo Thun Cotton Basic Luôn Vui Tươi</a>
                             <div class="text-muted" style="font-size: 12px; margin-top: 2px;">
@@ -372,7 +374,9 @@
                 </div>
                 <div class="order-body px-0">
                     <div class="order-item">
-                        <img src="https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=300" alt="Áo Polo">
+                        <img src="https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=300" 
+                             onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=300';"
+                             alt="Áo Polo">
                         <div class="flex-grow-1">
                             <a href="#" class="item-title">Áo Polo Nam Cá Sấu Cotton Cao Cấp</a>
                             <div class="text-muted" style="font-size: 12px; margin-top: 2px;">

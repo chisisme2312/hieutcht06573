@@ -100,7 +100,9 @@ public class GioHangController {
                 resp.put("totalCount", cart.getTongSoLuong());
                 resp.put("tamTinh", cart.getTamTinh());
                 resp.put("phiVanChuyen", cart.getPhiVanChuyen());
+                resp.put("tienGiam", cart.getTienGiam());
                 resp.put("tongTien", cart.getTongTien());
+                resp.put("maVoucher", cart.getMaVoucher());
                 resp.put("tienDoFreeship", cart.getTienDoFreeship());
                 resp.put("tienConThieuFreeship", cart.getTienConThieuFreeship());
                 return ResponseEntity.ok(resp);
@@ -148,7 +150,9 @@ public class GioHangController {
             resp.put("totalCount", cart.getTongSoLuong());
             resp.put("tamTinh", cart.getTamTinh());
             resp.put("phiVanChuyen", cart.getPhiVanChuyen());
+            resp.put("tienGiam", cart.getTienGiam());
             resp.put("tongTien", cart.getTongTien());
+            resp.put("maVoucher", cart.getMaVoucher());
             return ResponseEntity.ok(resp);
         }
 
@@ -164,7 +168,45 @@ public class GioHangController {
         return "redirect:/gio-hang";
     }
 
-    // 6. API lấy số lượng giỏ hàng realtime cho header badge
+    // 6. Áp dụng Voucher
+    @PostMapping("/voucher/ap-dung")
+    @ResponseBody
+    public ResponseEntity<?> apDungVoucher(@RequestParam("maVoucher") String maVoucher, HttpSession session) {
+        try {
+            CartDto cart = gioHangService.apDungVoucher(session, maVoucher);
+            Map<String, Object> resp = new HashMap<>();
+            resp.put("success", true);
+            resp.put("message", "Áp dụng voucher [" + cart.getMaVoucher() + "] thành công!");
+            resp.put("maVoucher", cart.getMaVoucher());
+            resp.put("tenVoucher", cart.getTenVoucher());
+            resp.put("tamTinh", cart.getTamTinh());
+            resp.put("phiVanChuyen", cart.getPhiVanChuyen());
+            resp.put("tienGiam", cart.getTienGiam());
+            resp.put("tongTien", cart.getTongTien());
+            return ResponseEntity.ok(resp);
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", ex.getMessage()));
+        } catch (Exception ex) {
+            return ResponseEntity.internalServerError().body(Map.of("success", false, "message", "Không thể áp dụng voucher: " + ex.getMessage()));
+        }
+    }
+
+    // 7. Hủy Voucher
+    @PostMapping("/voucher/huy")
+    @ResponseBody
+    public ResponseEntity<?> huyVoucher(HttpSession session) {
+        CartDto cart = gioHangService.xoaVoucher(session);
+        Map<String, Object> resp = new HashMap<>();
+        resp.put("success", true);
+        resp.put("message", "Đã hủy mã voucher!");
+        resp.put("tamTinh", cart.getTamTinh());
+        resp.put("phiVanChuyen", cart.getPhiVanChuyen());
+        resp.put("tienGiam", cart.getTienGiam());
+        resp.put("tongTien", cart.getTongTien());
+        return ResponseEntity.ok(resp);
+    }
+
+    // 8. API lấy số lượng giỏ hàng realtime cho header badge
     @GetMapping("/so-luong")
     @ResponseBody
     public Map<String, Object> laySoLuongGioHang(HttpSession session) {

@@ -138,17 +138,24 @@ public class BanHangService {
         LocalDateTime now = LocalDateTime.now();
         if (now.isBefore(gg.getNgayBatDau()) || now.isAfter(gg.getNgayKetThuc())) throw new IllegalArgumentException("Voucher chưa bắt đầu hoặc đã hết hạn.");
         if (gg.getSoLuong() == null || gg.getSoLuong() <= 0) throw new IllegalArgumentException("Voucher đã hết lượt sử dụng.");
+        BigDecimal tamTinh = hd.getTienTruocGiam() != null ? hd.getTienTruocGiam() : BigDecimal.ZERO;
+        if (gg.getGiaTriToiThieu() != null && tamTinh.compareTo(gg.getGiaTriToiThieu()) < 0) {
+            throw new IllegalArgumentException("Đơn hàng chưa đạt giá trị tối thiểu " + String.format("%,dđ", gg.getGiaTriToiThieu().longValue()).replace(',', '.') + " của voucher.");
+        }
         hd.setGiamGia(gg);
         tinhLaiTien(hd);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public BigDecimal tinhTienGiam(HoaDon hd) {
         if (hd.getGiamGia() == null) return BigDecimal.ZERO;
         BigDecimal truocGiam = hd.getTienTruocGiam() == null ? BigDecimal.ZERO : hd.getTienTruocGiam();
         GiamGia gg = hd.getGiamGia();
-        if (gg.getGiaTriToiThieu() != null && truocGiam.compareTo(gg.getGiaTriToiThieu()) < 0)
-            throw new IllegalArgumentException("Đơn hàng chưa đạt giá trị tối thiểu của voucher.");
+        if (gg.getGiaTriToiThieu() != null && truocGiam.compareTo(gg.getGiaTriToiThieu()) < 0) {
+            // Tự động gỡ voucher nếu đơn hàng giảm xuống dưới mức tối thiểu
+            hd.setGiamGia(null);
+            return BigDecimal.ZERO;
+        }
         BigDecimal giam = gg.getLoaiGiamGia() != null && gg.getLoaiGiamGia() == 1
                 ? truocGiam.multiply(gg.getGiaTriGiam()).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)
                 : gg.getGiaTriGiam();

@@ -11,4 +11,6 @@ public interface GioHangService {
     void xoaTatCa(HttpSession session);
     int getTongSoLuong(HttpSession session);
     void dongBoVaoDatabase(HttpSession session, Integer khachHangId);
+    CartDto apDungVoucher(HttpSession session, String maVoucher);
+    CartDto xoaVoucher(HttpSession session);
 }

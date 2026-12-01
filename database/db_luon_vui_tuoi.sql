@@ -453,13 +453,13 @@ SET IDENTITY_INSERT [anh] ON;
 GO
 INSERT INTO [anh] ([id], [id_san_pham], [anh_url], [trang_thai], [ngay_tao]) VALUES
   (2, 1, N'https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=600', 1, '2026-10-11 12:49:37'),
-  (3, 2, N'https://images.unsplash.com/photo-1625910513413-7e2300b8e8f7?w=600', 1, '2026-10-11 12:49:37'),
+  (3, 2, N'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600', 1, '2026-10-11 12:49:37'),
   (4, 3, N'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=600', 1, '2026-10-11 12:49:37'),
   (7, 6, N'https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=600', 1, '2026-10-22 09:49:53'),
   (8, 7, N'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600', 1, '2026-10-22 09:49:53'),
   (9, 8, N'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=600', 1, '2026-10-22 09:49:53'),
   (10, 9, N'https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=600', 1, '2026-10-22 09:49:53'),
-  (11, 10, N'https://images.unsplash.com/photo-1625910513413-7e2300b8e8f7?w=600', 1, '2026-10-22 09:49:53'),
+  (11, 10, N'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600', 1, '2026-10-22 09:49:53'),
   (12, 11, N'https://images.unsplash.com/photo-1586363104862-3a5e2ab60d99?w=600', 1, '2026-10-22 09:49:53'),
   (13, 12, N'https://images.unsplash.com/photo-1598033129183-c4f50c736f10?w=600', 1, '2026-10-22 09:49:53'),
   (14, 13, N'https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=600', 1, '2026-10-22 09:49:53'),
@@ -781,4 +781,24 @@ INSERT INTO [gio_hang_chi_tiet] ([id], [id_khach_hang], [id_ao_dai_chi_tiet], [s
   (2, 1, 5, 1, '2026-10-11 12:49:37');
 SET IDENTITY_INSERT [gio_hang_chi_tiet] OFF;
 GO
+
+-- -------------------------------------------------------------
+-- Indexes toi uu toc do truy van (Performance Optimization)
+-- -------------------------------------------------------------
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_spct_san_pham')
+    CREATE NONCLUSTERED INDEX IX_spct_san_pham ON [san_pham_chi_tiet]([id_san_pham]);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_spct_mau_sac')
+    CREATE NONCLUSTERED INDEX IX_spct_mau_sac ON [san_pham_chi_tiet]([id_mau_sac]);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_spct_kich_thuoc')
+    CREATE NONCLUSTERED INDEX IX_spct_kich_thuoc ON [san_pham_chi_tiet]([id_kich_thuoc]);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_anh_san_pham')
+    CREATE NONCLUSTERED INDEX IX_anh_san_pham ON [anh]([id_san_pham]);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_sp_trang_thai')
+    CREATE NONCLUSTERED INDEX IX_sp_trang_thai ON [san_pham]([trang_thai]);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_hdct_ao_dai_chi_tiet')
+    CREATE NONCLUSTERED INDEX IX_hdct_ao_dai_chi_tiet ON [hoa_don_chi_tiet]([id_ao_dai_chi_tiet]);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_hdct_hoa_don')
+    CREATE NONCLUSTERED INDEX IX_hdct_hoa_don ON [hoa_don_chi_tiet]([id_hoa_don]);
+GO
+
 

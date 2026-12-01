@@ -59,7 +59,9 @@
                         <div class="row g-2">
                             <div th:each="a : ${listAnh}" class="col-6 position-relative">
                                 <div class="border rounded p-1 bg-light text-center h-100">
-                                    <img th:src="${a.anhUrl}" class="img-fluid rounded mb-1" style="height: 120px; width: 100%; object-fit: cover;">
+                                    <img th:src="${a.anhUrl}" 
+                                         onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=300';"
+                                         class="img-fluid rounded mb-1" style="height: 120px; width: 100%; object-fit: cover;">
                                     <a th:href="@{'/admin/san-pham/anh/xoa/' + ${a.id} + '?sanPhamId=' + ${sanPham.id}}" 
                                        onclick="return confirm('Xóa ảnh này?')"
                                        class="btn btn-sm btn-danger py-0 px-2 small position-absolute top-0 end-0 m-2">

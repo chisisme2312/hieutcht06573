@@ -811,9 +811,11 @@
                             <a th:href="@{'/san-pham/' + ${sp.id}}" class="d-block w-100 h-100">
                                 <img th:if="${sp.danhSachAnh != null and !sp.danhSachAnh.empty}" 
                                      th:src="${sp.danhSachAnh.iterator().next().anhUrl}" 
+                                     onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600';"
                                      th:alt="${sp.tenSanPham}">
                                 <img th:unless="${sp.danhSachAnh != null and !sp.danhSachAnh.empty}" 
                                      src="https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600" 
+                                     onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600';"
                                      th:alt="${sp.tenSanPham}">
                             </a>
                             

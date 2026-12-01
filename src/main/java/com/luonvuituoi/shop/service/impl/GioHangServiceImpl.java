@@ -31,6 +31,7 @@ public class GioHangServiceImpl implements GioHangService {
     private final SanPhamChiTietRepository sanPhamChiTietRepository;
     private final GioHangChiTietRepository gioHangChiTietRepository;
     private final KhachHangRepository khachHangRepository;
+    private final com.luonvuituoi.shop.repository.GiamGiaRepository giamGiaRepository;
 
     @Override
     public CartDto getGioHang(HttpSession session) {
@@ -104,8 +105,8 @@ public class GioHangServiceImpl implements GioHangService {
             cart.getItems().add(newItem);
         }
 
+        cart.tinhLaiTien();
         session.setAttribute(SESSION_CART_KEY, cart);
-
         // Lưu hoặc đồng bộ xuống Database bảng gio_hang_chi_tiet nếu có khách hàng
         luuVaoDatabaseNeuCoKhach(session, spct, targetQty);
 
@@ -142,6 +143,7 @@ public class GioHangServiceImpl implements GioHangService {
             }
         }
 
+        cart.tinhLaiTien();
         session.setAttribute(SESSION_CART_KEY, cart);
         luuVaoDatabaseNeuCoKhach(session, spct, soLuong);
 
@@ -153,6 +155,7 @@ public class GioHangServiceImpl implements GioHangService {
     public CartDto xoaSanPham(HttpSession session, Integer sanPhamChiTietId) {
         CartDto cart = getGioHang(session);
         cart.getItems().removeIf(item -> item.getSanPhamChiTietId().equals(sanPhamChiTietId));
+        cart.tinhLaiTien();
         session.setAttribute(SESSION_CART_KEY, cart);
 
         // Xóa trong DB nếu có khách
@@ -168,12 +171,40 @@ public class GioHangServiceImpl implements GioHangService {
     public void xoaTatCa(HttpSession session) {
         CartDto cart = getGioHang(session);
         cart.getItems().clear();
+        cart.xoaVoucher();
         session.setAttribute(SESSION_CART_KEY, cart);
 
         Object userObj = session.getAttribute("currentKhachHang");
         if (userObj instanceof KhachHang kh) {
             gioHangChiTietRepository.deleteByKhachHangId(kh.getId());
         }
+    }
+
+    @Override
+    public CartDto apDungVoucher(HttpSession session, String maVoucher) {
+        CartDto cart = getGioHang(session);
+        if (maVoucher == null || maVoucher.isBlank()) {
+            cart.xoaVoucher();
+            session.setAttribute(SESSION_CART_KEY, cart);
+            return cart;
+        }
+
+        var ggOpt = giamGiaRepository.findByMaGiamGiaAndTrangThaiTrue(maVoucher.trim());
+        if (ggOpt.isEmpty()) {
+            throw new IllegalArgumentException("Mã giảm giá [" + maVoucher.trim() + "] không tồn tại hoặc đã ngừng hoạt động!");
+        }
+
+        cart.apDungVoucher(ggOpt.get());
+        session.setAttribute(SESSION_CART_KEY, cart);
+        return cart;
+    }
+
+    @Override
+    public CartDto xoaVoucher(HttpSession session) {
+        CartDto cart = getGioHang(session);
+        cart.xoaVoucher();
+        session.setAttribute(SESSION_CART_KEY, cart);
+        return cart;
     }
 
     @Override

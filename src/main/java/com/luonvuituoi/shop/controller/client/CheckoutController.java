@@ -66,9 +66,11 @@ public class CheckoutController {
             return "redirect:/gio-hang";
         }
 
+        cart.tinhLaiTien();
         model.addAttribute("cart", cart);
         model.addAttribute("currentUser", currentUser);
         model.addAttribute("voucherList", giamGiaRepository.findByTrangThaiTrue());
+        model.addAttribute("appliedVoucherCode", cart.getMaVoucher());
 
         // Lấy thông tin thật của khách hàng đã đăng nhập
         String hoTen = currentUser.getHoTen() != null ? currentUser.getHoTen() : "";
@@ -248,27 +250,44 @@ public class CheckoutController {
 
         if (maVoucher != null && !maVoucher.isBlank()) {
             var ggOpt = giamGiaRepository.findByMaGiamGiaAndTrangThaiTrue(maVoucher.trim());
-            if (ggOpt.isPresent()) {
-                GiamGia gg = ggOpt.get();
-                LocalDateTime now = LocalDateTime.now();
-                if (!now.isBefore(gg.getNgayBatDau()) && !now.isAfter(gg.getNgayKetThuc()) && gg.getSoLuong() != null && gg.getSoLuong() > 0) {
-                    if (gg.getGiaTriToiThieu() == null || tamTinh.compareTo(gg.getGiaTriToiThieu()) >= 0) {
-                        if (gg.getLoaiGiamGia() != null && gg.getLoaiGiamGia() == 1) {
-                            tienGiam = tamTinh.multiply(gg.getGiaTriGiam()).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-                        } else {
-                            tienGiam = gg.getGiaTriGiam();
-                        }
-                        if (gg.getToiDaGiamGia() != null && gg.getToiDaGiamGia().compareTo(BigDecimal.ZERO) > 0 && tienGiam.compareTo(gg.getToiDaGiamGia()) > 0) {
-                            tienGiam = gg.getToiDaGiamGia();
-                        }
-                        if (tienGiam.compareTo(tamTinh) > 0) tienGiam = tamTinh;
-                        voucher = gg;
-                        // Trừ 1 lượt voucher
-                        gg.setSoLuong(gg.getSoLuong() - 1);
-                        giamGiaRepository.save(gg);
-                    }
-                }
+            if (ggOpt.isEmpty()) {
+                ra.addFlashAttribute("thongBaoLoi", "Mã giảm giá [" + maVoucher.trim() + "] không tồn tại hoặc đã ngừng áp dụng!");
+                return "redirect:/checkout";
             }
+            GiamGia gg = ggOpt.get();
+            LocalDateTime now = LocalDateTime.now();
+            if (gg.getNgayBatDau() != null && now.isBefore(gg.getNgayBatDau())) {
+                ra.addFlashAttribute("thongBaoLoi", "Mã giảm giá [" + maVoucher.trim() + "] chưa đến ngày bắt đầu áp dụng!");
+                return "redirect:/checkout";
+            }
+            if (gg.getNgayKetThuc() != null && now.isAfter(gg.getNgayKetThuc())) {
+                ra.addFlashAttribute("thongBaoLoi", "Mã giảm giá [" + maVoucher.trim() + "] đã hết hạn sử dụng!");
+                return "redirect:/checkout";
+            }
+            if (gg.getSoLuong() == null || gg.getSoLuong() <= 0) {
+                ra.addFlashAttribute("thongBaoLoi", "Mã giảm giá [" + maVoucher.trim() + "] đã hết lượt sử dụng!");
+                return "redirect:/checkout";
+            }
+            if (gg.getGiaTriToiThieu() != null && tamTinh.compareTo(gg.getGiaTriToiThieu()) < 0) {
+                ra.addFlashAttribute("thongBaoLoi", "Đơn hàng tối thiểu để áp dụng mã [" + maVoucher.trim() + "] là " + String.format("%,dđ", gg.getGiaTriToiThieu().longValue()).replace(',', '.') + "!");
+                return "redirect:/checkout";
+            }
+
+            if (gg.getLoaiGiamGia() != null && gg.getLoaiGiamGia() == 1) {
+                tienGiam = tamTinh.multiply(gg.getGiaTriGiam()).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+            } else {
+                tienGiam = gg.getGiaTriGiam();
+            }
+            if (gg.getToiDaGiamGia() != null && gg.getToiDaGiamGia().compareTo(BigDecimal.ZERO) > 0 && tienGiam.compareTo(gg.getToiDaGiamGia()) > 0) {
+                tienGiam = gg.getToiDaGiamGia();
+            }
+            if (tienGiam.compareTo(tamTinh) > 0) {
+                tienGiam = tamTinh;
+            }
+            voucher = gg;
+            // Trừ 1 lượt voucher
+            gg.setSoLuong(gg.getSoLuong() - 1);
+            giamGiaRepository.save(gg);
         }
 
         BigDecimal tongThanhToan = tamTinh.add(phiShip).subtract(tienGiam).max(BigDecimal.ZERO);

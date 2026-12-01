@@ -158,15 +158,19 @@
             const pw = document.getElementById('regPassword');
             const cpw = document.getElementById('regConfirmPassword');
             function validatePw() {
-                if (pw.value !== cpw.value) {
-                    cpw.setCustomValidity('Mật khẩu xác nhận không khớp!');
-                } else {
-                    cpw.setCustomValidity('');
+                if (pw && cpw) {
+                    if (cpw.value && pw.value !== cpw.value) {
+                        cpw.setCustomValidity('Mật khẩu xác nhận không khớp!');
+                    } else {
+                        cpw.setCustomValidity('');
+                    }
                 }
             }
             if (pw && cpw) {
-                pw.onchange = validatePw;
-                cpw.onkeyup = validatePw;
+                pw.addEventListener('input', validatePw);
+                pw.addEventListener('change', validatePw);
+                cpw.addEventListener('input', validatePw);
+                cpw.addEventListener('change', validatePw);
             }
         </script>
 

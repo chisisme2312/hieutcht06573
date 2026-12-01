@@ -648,6 +648,7 @@
                 <!-- Ảnh chính -->
                 <img id="mainProductImg" 
                      th:src="${listAnh != null and !listAnh.empty ? listAnh.iterator().next().anhUrl : 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=800'}" 
+                     onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=800';"
                      th:alt="${sp.tenSanPham}" 
                      class="main-gallery-image shadow-sm">
                 
@@ -661,6 +662,7 @@
             <div class="thumbnail-list mt-3" th:if="${listAnh != null and !listAnh.empty}">
                 <img th:each="anh, iter : ${listAnh}" 
                      th:src="${anh.anhUrl}" 
+                     onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=200';"
                      th:classappend="${iter.index == 0} ? 'active' : ''" 
                      class="thumb-img" 
                      onclick="changeMainImage(this.src, this)">
@@ -904,9 +906,11 @@
                         <a th:href="@{'/san-pham/' + ${related.id}}" class="d-block w-100 h-100">
                             <img th:if="${related.danhSachAnh != null and !related.danhSachAnh.empty}" 
                                  th:src="${related.danhSachAnh.iterator().next().anhUrl}" 
+                                 onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600';"
                                  th:alt="${related.tenSanPham}">
                             <img th:unless="${related.danhSachAnh != null and !related.danhSachAnh.empty}" 
                                  src="https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600" 
+                                 onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600';"
                                  th:alt="${related.tenSanPham}">
                         </a>
                     </div>

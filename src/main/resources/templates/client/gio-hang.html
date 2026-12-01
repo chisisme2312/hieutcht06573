@@ -546,7 +546,9 @@
                                 <!-- Cột Thông tin Sản phẩm -->
                                 <td style="min-width: 250px;">
                                     <div class="d-flex gap-3 align-items-center">
-                                        <img th:src="${item.anhUrl}" th:alt="${item.tenSanPham}" class="cart-item-thumb">
+                                        <img th:src="${item.anhUrl}" 
+                                             onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=300';"
+                                             th:alt="${item.tenSanPham}" class="cart-item-thumb">
                                         <div>
                                             <a th:href="@{'/san-pham/' + ${item.sanPhamId}}" class="cart-item-title" th:text="${item.tenSanPham}">
                                                 Áo Thun Nam Cotton Basic
@@ -656,14 +658,17 @@
                         <label class="small fw-bold text-dark mb-0">
                             <i class="bi bi-ticket-perforated-fill text-danger me-1"></i> Mã Khuyến Mãi / Voucher:
                         </label>
-                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle" id="voucherBadge">Chưa chọn</span>
+                        <span id="voucherBadge"
+                              th:class="${cart.maVoucher != null ? 'badge bg-success-subtle text-success border border-success-subtle' : 'badge bg-danger-subtle text-danger border border-danger-subtle'}"
+                              th:text="${cart.maVoucher != null ? cart.maVoucher : 'Chưa chọn'}">Chưa chọn</span>
                     </div>
 
                     <div class="mb-2">
                         <select id="selectVoucher" class="form-select form-select-sm fw-semibold" onchange="applyVoucherOnline(this)">
-                            <option value="" data-type="0" data-val="0" data-min="0" data-max="0">-- Chọn voucher giảm giá --</option>
+                            <option value="">-- Chọn voucher giảm giá --</option>
                             <option th:each="vc : ${@giamGiaRepository.findByTrangThaiTrue()}"
                                     th:value="${vc.maGiamGia}"
+                                    th:selected="${cart.maVoucher != null and cart.maVoucher == vc.maGiamGia}"
                                     th:data-type="${vc.loaiGiamGia}"
                                     th:data-val="${vc.giaTriGiam}"
                                     th:data-max="${vc.toiDaGiamGia != null ? vc.toiDaGiamGia : 0}"
@@ -675,12 +680,13 @@
                     </div>
 
                     <!-- Hộp thông báo chi tiết voucher sau khi chọn -->
-                    <div id="voucherDetailBox" class="alert alert-success py-2 px-3 small mb-0 d-none">
+                    <div id="voucherDetailBox" class="alert alert-success py-2 px-3 small mb-0"
+                         th:classappend="${cart.maVoucher != null ? '' : 'd-none'}">
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
                                 <i class="bi bi-check-circle-fill text-success me-1"></i>
-                                <span>Đã chọn: <strong id="appliedVoucherCode"></strong></span>
-                                <div class="text-muted" style="font-size: 11px;" id="appliedVoucherDesc"></div>
+                                <span>Đã chọn: <strong id="appliedVoucherCode" th:text="${cart.maVoucher != null ? cart.maVoucher : ''}"></strong></span>
+                                <div class="text-muted" style="font-size: 11px;" id="appliedVoucherDesc" th:text="${cart.tenVoucher != null ? cart.tenVoucher : ''}"></div>
                             </div>
                             <button type="button" class="btn btn-sm btn-link text-danger p-0 text-decoration-none fw-bold" onclick="removeVoucherOnline()">
                                 <i class="bi bi-x-circle me-1"></i> Bỏ chọn
@@ -690,9 +696,11 @@
                 </div>
 
                 <!-- Dòng hiển thị số tiền giảm giá -->
-                <div class="d-flex justify-content-between mb-3 small d-none" id="rowGiamGiaVoucher">
+                <div class="d-flex justify-content-between mb-3 small" id="rowGiamGiaVoucher"
+                     th:classappend="${cart.maVoucher != null and cart.tienGiam.compareTo(T(java.math.BigDecimal).ZERO) > 0 ? '' : 'd-none'}">
                     <span class="text-success fw-semibold"><i class="bi bi-tag-fill me-1"></i> Giảm giá voucher:</span>
-                    <strong class="text-success fw-bold" id="displayGiamGiaVoucher">-0đ</strong>
+                    <strong class="text-success fw-bold" id="displayGiamGiaVoucher"
+                            th:text="${cart.tienGiam != null and cart.tienGiam.compareTo(T(java.math.BigDecimal).ZERO) > 0 ? '-' + #numbers.formatDecimal(cart.tienGiam, 0, 'COMMA', 0, 'POINT') + 'đ' : '-0đ'}">-0đ</strong>
                 </div>
 
                 <!-- Tổng Thanh Toán -->
@@ -838,121 +846,116 @@
         });
     }
 
-    // XỬ LÝ CHỌN VOUCHER TRỰC TIẾP (KHÔNG NHẬP TAY)
-    const rawTamTinh = Number(/*[[${cart.tamTinh != null ? cart.tamTinh : 0}]]*/ 0);
-    const rawPhiShip = Number(/*[[${cart.phiVanChuyen != null ? cart.phiVanChuyen : 0}]]*/ 0);
-
+    // XỬ LÝ CHỌN VOUCHER TRỰC TIẾP QUA API BACKEND ĐỒNG BỘ CHUẨN XÁC
     function applyVoucherOnline(sel) {
         if (!sel) return;
-        const opt = sel.options[sel.selectedIndex];
-        const val = Number(opt.getAttribute('data-val') || 0);
-        const type = Number(opt.getAttribute('data-type') || 0);
-        const max = Number(opt.getAttribute('data-max') || 0);
-        const min = Number(opt.getAttribute('data-min') || 0);
-        const code = opt.value;
-
-        if (!code || val <= 0) {
+        const code = sel.value;
+        if (!code) {
             removeVoucherOnline();
             return;
         }
 
-        // Kiểm tra điều kiện đơn hàng tối thiểu
-        if (min > 0 && rawTamTinh < min) {
-            alert(`⚠️ Voucher ${code} chỉ áp dụng cho đơn hàng từ ${formatVND(min)} trở lên!\nTổng tiền hàng hiện tại của bạn là ${formatVND(rawTamTinh)} chưa đủ điều kiện.`);
-            sel.value = "";
-            removeVoucherOnline();
-            return;
-        }
+        const formData = new FormData();
+        formData.append('maVoucher', code);
 
-        // Tính số tiền giảm
-        let discount = 0;
-        let desc = "";
-        if (type === 1) { // Giảm theo %
-            discount = Math.round((rawTamTinh * val) / 100);
-            if (max > 0 && discount > max) {
-                discount = max;
-                desc = `Giảm ${val}% (Tối đa ${formatVND(max)})`;
-            } else {
-                desc = `Giảm ${val}%`;
+        fetch('/gio-hang/voucher/ap-dung', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
             }
-        } else { // Giảm theo tiền cố định (type === 2)
-            discount = val;
-            desc = `Giảm trực tiếp ${formatVND(val)}`;
-        }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                // Cập nhật DOM từ dữ liệu số chuẩn của backend
+                const displayTamTinh = document.getElementById('displayTamTinh');
+                if (displayTamTinh) displayTamTinh.innerText = formatVND(data.tamTinh);
 
-        if (discount > rawTamTinh) {
-            discount = rawTamTinh;
-        }
+                const displayPhiShip = document.getElementById('displayPhiShip');
+                if (displayPhiShip) {
+                    displayPhiShip.innerText = data.phiVanChuyen > 0 ? formatVND(data.phiVanChuyen) : 'Miễn phí';
+                }
 
-        const newTotal = Math.max(0, rawTamTinh + rawPhiShip - discount);
+                const rowGiamGia = document.getElementById('rowGiamGiaVoucher');
+                if (rowGiamGia) rowGiamGia.classList.remove('d-none');
 
-        // Hiển thị dòng giảm giá
-        const rowGiamGia = document.getElementById('rowGiamGiaVoucher');
-        if (rowGiamGia) rowGiamGia.classList.remove('d-none');
+                const displayGiam = document.getElementById('displayGiamGiaVoucher');
+                if (displayGiam) displayGiam.innerText = '-' + formatVND(data.tienGiam);
 
-        const displayGiam = document.getElementById('displayGiamGiaVoucher');
-        if (displayGiam) displayGiam.innerText = '-' + formatVND(discount);
+                const displayTotal = document.getElementById('displayTongTien');
+                if (displayTotal) displayTotal.innerText = formatVND(data.tongTien);
 
-        const displayTotal = document.getElementById('displayTongTien');
-        if (displayTotal) displayTotal.innerText = formatVND(newTotal);
+                const appliedCode = document.getElementById('appliedVoucherCode');
+                if (appliedCode) appliedCode.innerText = data.maVoucher;
 
-        // Hiển thị chi tiết voucher
-        const appliedCode = document.getElementById('appliedVoucherCode');
-        if (appliedCode) appliedCode.innerText = code;
+                const appliedDesc = document.getElementById('appliedVoucherDesc');
+                if (appliedDesc) appliedDesc.innerText = data.tenVoucher + ` (Tiết kiệm ${formatVND(data.tienGiam)})`;
 
-        const appliedDesc = document.getElementById('appliedVoucherDesc');
-        if (appliedDesc) appliedDesc.innerText = desc + ` (Tiết kiệm ${formatVND(discount)})`;
+                const detailBox = document.getElementById('voucherDetailBox');
+                if (detailBox) detailBox.classList.remove('d-none');
 
-        const detailBox = document.getElementById('voucherDetailBox');
-        if (detailBox) detailBox.classList.remove('d-none');
-
-        const badge = document.getElementById('voucherBadge');
-        if (badge) {
-            badge.innerText = code;
-            badge.className = "badge bg-success-subtle text-success border border-success-subtle";
-        }
-
-        sessionStorage.setItem("applied_voucher_code", code);
+                const badge = document.getElementById('voucherBadge');
+                if (badge) {
+                    badge.innerText = data.maVoucher;
+                    badge.className = "badge bg-success-subtle text-success border border-success-subtle";
+                }
+            } else {
+                alert('⚠️ ' + (data.message || 'Không thể áp dụng voucher!'));
+                sel.value = "";
+                removeVoucherOnline();
+            }
+        })
+        .catch(err => {
+            console.error('Lỗi áp dụng voucher:', err);
+            alert('Có lỗi xảy ra khi kết nối máy chủ!');
+        });
     }
 
     function removeVoucherOnline() {
         const sel = document.getElementById('selectVoucher');
         if (sel) sel.value = "";
 
-        const normalTotal = rawTamTinh + rawPhiShip;
-        const rowGiamGia = document.getElementById('rowGiamGiaVoucher');
-        if (rowGiamGia) rowGiamGia.classList.add('d-none');
+        fetch('/gio-hang/voucher/huy', {
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                const displayTamTinh = document.getElementById('displayTamTinh');
+                if (displayTamTinh) displayTamTinh.innerText = formatVND(data.tamTinh);
 
-        const displayGiam = document.getElementById('displayGiamGiaVoucher');
-        if (displayGiam) displayGiam.innerText = '-0đ';
+                const displayPhiShip = document.getElementById('displayPhiShip');
+                if (displayPhiShip) {
+                    displayPhiShip.innerText = data.phiVanChuyen > 0 ? formatVND(data.phiVanChuyen) : 'Miễn phí';
+                }
 
-        const displayTotal = document.getElementById('displayTongTien');
-        if (displayTotal) displayTotal.innerText = formatVND(normalTotal);
+                const rowGiamGia = document.getElementById('rowGiamGiaVoucher');
+                if (rowGiamGia) rowGiamGia.classList.add('d-none');
 
-        const detailBox = document.getElementById('voucherDetailBox');
-        if (detailBox) detailBox.classList.add('d-none');
+                const displayGiam = document.getElementById('displayGiamGiaVoucher');
+                if (displayGiam) displayGiam.innerText = '-0đ';
 
-        const badge = document.getElementById('voucherBadge');
-        if (badge) {
-            badge.innerText = "Chưa chọn";
-            badge.className = "badge bg-danger-subtle text-danger border border-danger-subtle";
-        }
+                const displayTotal = document.getElementById('displayTongTien');
+                if (displayTotal) displayTotal.innerText = formatVND(data.tongTien);
 
-        sessionStorage.removeItem("applied_voucher_code");
-    }
+                const detailBox = document.getElementById('voucherDetailBox');
+                if (detailBox) detailBox.classList.add('d-none');
 
-    document.addEventListener("DOMContentLoaded", function () {
-        const savedCode = sessionStorage.getItem("applied_voucher_code");
-        if (savedCode) {
-            const sel = document.getElementById('selectVoucher');
-            if (sel) {
-                sel.value = savedCode;
-                if (sel.value === savedCode) {
-                    applyVoucherOnline(sel);
+                const badge = document.getElementById('voucherBadge');
+                if (badge) {
+                    badge.innerText = "Chưa chọn";
+                    badge.className = "badge bg-danger-subtle text-danger border border-danger-subtle";
                 }
             }
-        }
-    });
+        })
+        .catch(err => {
+            console.error('Lỗi gỡ voucher:', err);
+        });
+    }
 </script>
 </body>
 </html>

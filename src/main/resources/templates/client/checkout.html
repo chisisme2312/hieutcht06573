@@ -300,7 +300,9 @@
                     <!-- Danh sách sản phẩm trong giỏ -->
                     <div class="product-list mb-3" style="max-height: 260px; overflow-y: auto;">
                         <div class="summary-item" th:each="item : ${cart.items}">
-                            <img th:src="${item.anhUrl != null ? item.anhUrl : 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=300'}" alt="Sản phẩm">
+                            <img th:src="${item.anhUrl != null ? item.anhUrl : 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=300'}" 
+                                 onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=300';"
+                                 alt="Sản phẩm">
                             <div class="flex-grow-1">
                                 <div class="item-name" th:text="${item.tenSanPham}">Áo Thun Cotton Basic</div>
                                 <div class="item-meta">Màu: <strong th:text="${item.tenMauSac}">Đen</strong> | Size: <strong th:text="${item.tenKichThuoc}">L</strong></div>
@@ -317,6 +319,7 @@
                             <option value="">-- Chọn hoặc nhập mã giảm giá --</option>
                             <th:block th:each="vc : ${voucherList}">
                                 <option th:value="${vc.maGiamGia}" 
+                                        th:selected="${appliedVoucherCode != null and appliedVoucherCode == vc.maGiamGia}"
                                         th:data-loai="${vc.loaiGiamGia}" 
                                         th:data-giatri="${vc.giaTriGiam}" 
                                         th:data-toida="${vc.toiDaGiamGia}" 
@@ -341,7 +344,7 @@
                     </div>
                     <div class="d-flex justify-content-between mb-3" style="font-size: 14px;">
                         <span class="text-muted">Giảm giá voucher:</span>
-                        <span class="fw-semibold text-danger" id="displayGiamGia">-0đ</span>
+                        <span class="fw-semibold text-danger" id="displayGiamGia" th:text="${cart.tienGiam != null and cart.tienGiam.compareTo(T(java.math.BigDecimal).ZERO) > 0 ? '-' + #numbers.formatDecimal(cart.tienGiam, 0, 'COMMA', 0, 'POINT') + 'đ' : '-0đ'}">-0đ</span>
                     </div>
 
                     <hr class="text-muted">
@@ -417,45 +420,54 @@
     </div>
 </div>
 
-<script th:inline="javascript">
-    const rawTamTinh = /*[[${cart.tamTinh}]]*/ 0;
-    const rawShip = /*[[${cart.phiVanChuyen}]]*/ 0;
-
+<script>
     function formatCurrency(val) {
         return new Intl.NumberFormat('vi-VN').format(Math.max(0, Math.round(val))) + 'đ';
     }
 
     function capNhatVoucher(sel) {
-        const opt = sel.options[sel.selectedIndex];
-        if (!opt || !opt.value) {
-            document.getElementById('displayGiamGia').innerText = '-0đ';
-            document.getElementById('displayTongTien').innerText = formatCurrency(rawTamTinh + rawShip);
+        if (!sel) return;
+        const code = sel.value;
+        if (!code) {
+            fetch('/gio-hang/voucher/huy', {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(res => res.json())
+            .then(data => {
+                const elGiam = document.getElementById('displayGiamGia');
+                if (elGiam) elGiam.innerText = '-0đ';
+                const elTong = document.getElementById('displayTongTien');
+                if (elTong) elTong.innerText = formatCurrency(data.tongTien);
+            })
+            .catch(err => console.error(err));
             return;
         }
 
-        const loai = parseInt(opt.getAttribute('data-loai')) || 0;
-        const giaTri = parseFloat(opt.getAttribute('data-giatri')) || 0;
-        const toiDa = parseFloat(opt.getAttribute('data-toida')) || 0;
-        const toiThieu = parseFloat(opt.getAttribute('data-toithieu')) || 0;
+        const formData = new FormData();
+        formData.append('maVoucher', code);
 
-        if (rawTamTinh < toiThieu) {
-            alert('Đơn hàng chưa đạt giá trị tối thiểu của mã này (' + formatCurrency(toiThieu) + ')!');
-            sel.value = '';
-            capNhatVoucher(sel);
-            return;
-        }
-
-        let giam = 0;
-        if (loai === 1) { // Giảm theo %
-            giam = (rawTamTinh * giaTri) / 100;
-        } else {
-            giam = giaTri;
-        }
-        if (toiDa > 0 && giam > toiDa) giam = toiDa;
-        if (giam > rawTamTinh) giam = rawTamTinh;
-
-        document.getElementById('displayGiamGia').innerText = '-' + formatCurrency(giam);
-        document.getElementById('displayTongTien').innerText = formatCurrency(rawTamTinh + rawShip - giam);
+        fetch('/gio-hang/voucher/ap-dung', {
+            method: 'POST',
+            body: formData,
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                const elGiam = document.getElementById('displayGiamGia');
+                if (elGiam) elGiam.innerText = '-' + formatCurrency(data.tienGiam);
+                const elTong = document.getElementById('displayTongTien');
+                if (elTong) elTong.innerText = formatCurrency(data.tongTien);
+            } else {
+                alert('⚠️ ' + (data.message || 'Không thể áp dụng voucher!'));
+                sel.value = '';
+                capNhatVoucher(sel);
+            }
+        })
+        .catch(err => {
+            console.error('Lỗi voucher:', err);
+        });
     }
 
     // Xử lý Cập nhật địa chỉ nhận hàng phong cách Shopee qua AJAX
