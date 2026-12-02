@@ -362,6 +362,25 @@
         if (gb) gb.value = gb.value.replace(/[,.\s]/g, '');
         if (gg) gg.value = gg.value.replace(/[,.\s]/g, '');
     });
+
+    document.addEventListener('submit', function() {
+        try {
+            sessionStorage.setItem('bien_the_scroll_y', String(window.scrollY || window.pageYOffset || 0));
+        } catch (e) {}
+    });
+
+    document.addEventListener('DOMContentLoaded', function() {
+        try {
+            const raw = sessionStorage.getItem('bien_the_scroll_y');
+            if (raw !== null) {
+                sessionStorage.removeItem('bien_the_scroll_y');
+                const y = parseFloat(raw);
+                if (!isNaN(y)) {
+                    requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'instant' }));
+                }
+            }
+        } catch (e) {}
+    });
 </script>
 </body>
 </html>

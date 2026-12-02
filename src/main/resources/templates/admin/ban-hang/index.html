@@ -188,7 +188,7 @@
                                                         <button type="button"
                                                                 class="btn btn-outline-secondary fw-bold px-2"
                                                                 title="Giảm số lượng"
-                                                                onclick="const inp = this.nextElementSibling; const cur = parseInt(inp.value) || 1; if (cur > 1) { inp.value = cur - 1; inp.form.submit(); }">
+                                                                onclick="const inp = this.nextElementSibling; const cur = parseInt(inp.value) || 1; if (cur > 1) { inp.value = cur - 1; savePosScrollState(); inp.form.submit(); }">
                                                             −
                                                         </button>
                                                         <input type="number"
@@ -198,11 +198,11 @@
                                                                th:value="${dong.soLuong}"
                                                                th:data-prev="${dong.soLuong}"
                                                                class="form-control text-center fw-bold px-1"
-                                                               onchange="let v = parseInt(this.value); const max = parseInt(this.max) || 9999; const prev = parseInt(this.dataset.prev) || 1; if (isNaN(v) || v < 1) { v = 1; } if (v > max) { alert('Số lượng vượt quá tồn kho hiện tại (tối đa ' + max + ' cái)!'); v = max; } this.value = v; if (v !== prev) { this.disabled = false; this.form.submit(); }">
+                                                               onchange="let v = parseInt(this.value); const max = parseInt(this.max) || 9999; const prev = parseInt(this.dataset.prev) || 1; if (isNaN(v) || v < 1) { v = 1; } if (v > max) { alert('Số lượng vượt quá tồn kho hiện tại (tối đa ' + max + ' cái)!'); v = max; } this.value = v; if (v !== prev) { this.disabled = false; savePosScrollState(); this.form.submit(); }">
                                                         <button type="button"
                                                                 class="btn btn-outline-secondary fw-bold px-2"
                                                                 title="Tăng số lượng"
-                                                                onclick="const inp = this.previousElementSibling; const cur = parseInt(inp.value) || 1; const max = parseInt(inp.max) || 9999; if (cur < max) { inp.value = cur + 1; inp.form.submit(); } else { alert('Số lượng vượt quá tồn kho hiện tại (tối đa ' + max + ' cái)!'); }">
+                                                                onclick="const inp = this.previousElementSibling; const cur = parseInt(inp.value) || 1; const max = parseInt(inp.max) || 9999; if (cur < max) { inp.value = cur + 1; savePosScrollState(); inp.form.submit(); } else { alert('Số lượng vượt quá tồn kho hiện tại (tối đa ' + max + ' cái)!'); }">
                                                             +
                                                         </button>
                                                     </div>
@@ -698,8 +698,41 @@
             new Intl.NumberFormat("vi-VN").format(change) + " đ";
     }
 
+    function savePosScrollState() {
+        try {
+            sessionStorage.setItem("pos_scroll_state", JSON.stringify({
+                y: window.scrollY || window.pageYOffset || 0,
+                page: typeof currentPage === "number" ? currentPage : 1
+            }));
+        } catch (e) {}
+    }
+
+    document.addEventListener("submit", function (e) {
+        const form = e.target;
+        if (!form || !form.getAttribute) return;
+        const action = form.getAttribute("action") || "";
+        if (action.includes("/tao-hoa-don") || action.includes("/thanh-toan") || action.includes("/huy")) {
+            return;
+        }
+        savePosScrollState();
+    });
+
     document.addEventListener("DOMContentLoaded", function () {
         initProductPagination();
+
+        try {
+            const raw = sessionStorage.getItem("pos_scroll_state");
+            if (raw) {
+                sessionStorage.removeItem("pos_scroll_state");
+                const state = JSON.parse(raw);
+                if (state && typeof state.page === "number" && state.page > 1 && typeof goToPage === "function") {
+                    goToPage(state.page);
+                }
+                if (state && typeof state.y === "number") {
+                    requestAnimationFrame(() => window.scrollTo({ top: state.y, behavior: "instant" }));
+                }
+            }
+        } catch (e) {}
 
         const cashInput = document.getElementById("cashGiven");
         if (cashInput) {

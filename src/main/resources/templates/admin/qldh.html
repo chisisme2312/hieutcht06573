@@ -239,5 +239,33 @@
 
 <!-- Scripts -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    document.addEventListener("submit", function () {
+        try {
+            const wrap = document.querySelector(".orders-table-wrap");
+            sessionStorage.setItem("qldh_scroll_state", JSON.stringify({
+                y: window.scrollY || window.pageYOffset || 0,
+                tableTop: wrap ? wrap.scrollTop : 0
+            }));
+        } catch (e) {}
+    });
+
+    document.addEventListener("DOMContentLoaded", function () {
+        try {
+            const raw = sessionStorage.getItem("qldh_scroll_state");
+            if (raw) {
+                sessionStorage.removeItem("qldh_scroll_state");
+                const state = JSON.parse(raw);
+                const wrap = document.querySelector(".orders-table-wrap");
+                if (wrap && typeof state.tableTop === "number") {
+                    wrap.scrollTop = state.tableTop;
+                }
+                if (typeof state.y === "number") {
+                    requestAnimationFrame(() => window.scrollTo({ top: state.y, behavior: "instant" }));
+                }
+            }
+        } catch (e) {}
+    });
+</script>
 </body>
 </html>
