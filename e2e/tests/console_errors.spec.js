@@ -46,4 +46,13 @@ test.describe('7. Kiểm thử Browser Console & Network Không Lỗi', () => {
 
     expect(consoleErrors).toEqual([]);
   });
+
+  test('Responsive trang chủ trên 375px, 768px và 1440px không vỡ layout ngang', async ({ page }) => {
+    for (const width of [375, 768, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/', { waitUntil: 'networkidle' });
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2);
+      expect(overflow).toBe(false);
+    }
+  });
 });

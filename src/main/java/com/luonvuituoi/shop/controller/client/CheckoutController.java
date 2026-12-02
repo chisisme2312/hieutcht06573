@@ -15,7 +15,9 @@ import com.luonvuituoi.shop.repository.HoaDonChiTietRepository;
 import com.luonvuituoi.shop.repository.HoaDonRepository;
 import com.luonvuituoi.shop.repository.KhachHangRepository;
 import com.luonvuituoi.shop.repository.SanPhamChiTietRepository;
+import com.luonvuituoi.shop.service.DiaChiService;
 import com.luonvuituoi.shop.service.GioHangService;
+import com.luonvuituoi.shop.service.OrderHistoryService;
 import com.luonvuituoi.shop.service.impl.AuthServiceImpl;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +45,8 @@ import java.util.UUID;
 public class CheckoutController {
 
     private final GioHangService gioHangService;
+    private final DiaChiService diaChiService;
+    private final OrderHistoryService orderHistoryService;
     private final KhachHangRepository khachHangRepository;
     private final GiamGiaRepository giamGiaRepository;
     private final HoaDonRepository hoaDonRepository;
@@ -91,7 +95,7 @@ public class CheckoutController {
                     .orElse(null);
 
             if (currentDiaChi != null) {
-                diaChi = currentDiaChi.getDiaChiDayDu();
+                diaChi = DiaChiService.formatFullAddress(currentDiaChi);
             }
         }
 
@@ -100,6 +104,10 @@ public class CheckoutController {
         model.addAttribute("defaultEmail", email);
         model.addAttribute("defaultDiaChi", diaChi);
         model.addAttribute("diaChiEntity", currentDiaChi);
+        model.addAttribute("defaultDuong", currentDiaChi != null && currentDiaChi.getDuong() != null ? currentDiaChi.getDuong() : "");
+        model.addAttribute("defaultXaPhuong", currentDiaChi != null && currentDiaChi.getXaPhuong() != null ? currentDiaChi.getXaPhuong() : "");
+        model.addAttribute("defaultQuanHuyen", currentDiaChi != null && currentDiaChi.getQuanHuyen() != null ? currentDiaChi.getQuanHuyen() : "");
+        model.addAttribute("defaultTinhThanhPho", currentDiaChi != null && currentDiaChi.getTinhThanhPho() != null ? currentDiaChi.getTinhThanhPho() : "");
 
         return "client/checkout";
     }
@@ -108,68 +116,136 @@ public class CheckoutController {
     @PostMapping("/api/tai-khoan/dia-chi/cap-nhat")
     @ResponseBody
     public ResponseEntity<?> capNhatDiaChiNhanHang(
+            @RequestParam(value = "diaChiId", required = false) Integer diaChiId,
             @RequestParam("hoTen") String hoTen,
             @RequestParam("soDienThoai") String soDienThoai,
             @RequestParam(value = "email", required = false) String email,
-            @RequestParam("diaChi") String diaChi,
+            @RequestParam(value = "duong", required = false) String duong,
+            @RequestParam(value = "diaChi", required = false) String diaChi,
             @RequestParam(value = "xaPhuong", required = false) String xaPhuong,
             @RequestParam(value = "quanHuyen", required = false) String quanHuyen,
             @RequestParam(value = "tinhThanhPho", required = false) String tinhThanhPho,
             HttpSession session) {
-
-        if (hoTen == null || hoTen.trim().isEmpty() || soDienThoai == null || soDienThoai.trim().isEmpty() || diaChi == null || diaChi.trim().isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Vui lòng nhập đầy đủ Họ tên, Số điện thoại và Địa chỉ!"));
-        }
-
-        String hoTenTrim = hoTen.trim();
-        String sdtTrim = soDienThoai.trim();
-        String diaChiTrim = diaChi.trim();
 
         AuthUser currentUser = (AuthUser) session.getAttribute(AuthServiceImpl.SESSION_USER_KEY);
         if (currentUser == null) {
             return ResponseEntity.status(401).body(Map.of("success", false, "message", "Vui lòng đăng nhập tài khoản để thực hiện!"));
         }
 
-        KhachHang kh = khachHangRepository.findById(currentUser.getId()).orElse(null);
-        if (kh != null) {
-            kh.setHoTen(hoTenTrim);
-            kh.setSoDienThoai(sdtTrim);
-            if (email != null && !email.isBlank()) kh.setEmail(email.trim());
-            khachHangRepository.save(kh);
+        String hoTenTrim = hoTen != null ? hoTen.trim() : "";
+        String sdtClean = soDienThoai != null ? soDienThoai.trim().replaceAll("[\\s.\\-]", "") : "";
+        String emailTrim = email != null ? email.trim() : "";
+        String duongRaw = (duong != null && !duong.isBlank()) ? duong : diaChi;
+        String duongTrim = duongRaw != null ? duongRaw.trim() : "";
+        String tinhTrim = tinhThanhPho != null ? tinhThanhPho.trim() : "";
+        String quanTrim = quanHuyen != null ? quanHuyen.trim() : "";
+        String phuongTrim = xaPhuong != null ? xaPhuong.trim() : "";
 
-            // Cập nhật lại session AuthUser
-            currentUser.setHoTen(hoTenTrim);
-            currentUser.setSoDienThoai(sdtTrim);
-            if (email != null && !email.isBlank()) currentUser.setEmail(email.trim());
-            session.setAttribute(AuthServiceImpl.SESSION_USER_KEY, currentUser);
-
-            // Cập nhật bảng dia_chi
-            DiaChi dc = dcrepository.findFirstByKhachHangIdAndMacDinhTrue(kh.getId())
-                    .or(() -> dcrepository.findFirstByKhachHangIdOrderByIdDesc(kh.getId()))
-                    .orElse(null);
-
-            if (dc == null) {
-                dc = new DiaChi();
-                dc.setKhachHang(kh);
-                dc.setMacDinh(true);
-            }
-
-            dc.setDuong(diaChiTrim);
-            if (xaPhuong != null && !xaPhuong.isBlank()) dc.setXaPhuong(xaPhuong.trim());
-            if (quanHuyen != null && !quanHuyen.isBlank()) dc.setQuanHuyen(quanHuyen.trim());
-            if (tinhThanhPho != null && !tinhThanhPho.isBlank()) dc.setTinhThanhPho(tinhThanhPho.trim());
-            dcrepository.save(dc);
-
-            Map<String, Object> resp = new HashMap<>();
-            resp.put("success", true);
-            resp.put("hoTen", hoTenTrim);
-            resp.put("soDienThoai", sdtTrim);
-            resp.put("diaChi", dc.getDiaChiDayDu());
-            resp.put("message", "Đã cập nhật địa chỉ nhận hàng thành công!");
-            return ResponseEntity.ok(resp);
+        Map<String, String> fieldErrors = new HashMap<>();
+        if (hoTenTrim.isEmpty()) {
+            fieldErrors.put("hoTen", "Vui lòng nhập họ và tên người nhận!");
+        } else if (hoTenTrim.length() > 100) {
+            fieldErrors.put("hoTen", "Họ và tên không được vượt quá 100 ký tự!");
         }
 
-        return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Không tìm thấy khách hàng!"));
+        if (sdtClean.isEmpty()) {
+            fieldErrors.put("soDienThoai", "Vui lòng nhập số điện thoại!");
+        } else if (!sdtClean.matches("^(0|\\+84)[35789]\\d{8}$")) {
+            fieldErrors.put("soDienThoai", "Số điện thoại Việt Nam không hợp lệ (10 số, bắt đầu 0 hoặc +84)!");
+        }
+
+        if (!emailTrim.isEmpty()) {
+            if (emailTrim.length() > 150 || !emailTrim.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+                fieldErrors.put("email", "Địa chỉ email không đúng định dạng!");
+            }
+        }
+
+        if (tinhTrim.isEmpty()) {
+            fieldErrors.put("tinhThanhPho", "Vui lòng chọn Tỉnh/Thành phố!");
+        }
+        if (quanTrim.isEmpty()) {
+            fieldErrors.put("quanHuyen", "Vui lòng chọn Quận/Huyện!");
+        }
+        if (phuongTrim.isEmpty()) {
+            fieldErrors.put("xaPhuong", "Vui lòng chọn Phường/Xã!");
+        }
+
+        if (duongTrim.isEmpty()) {
+            fieldErrors.put("duong", "Vui lòng nhập số nhà, tên đường!");
+        } else if (duongTrim.length() > 200) {
+            fieldErrors.put("duong", "Địa chỉ chi tiết không được vượt quá 200 ký tự!");
+        }
+
+        if (!tinhTrim.isEmpty() && !quanTrim.isEmpty() && !phuongTrim.isEmpty()) {
+            fieldErrors.putAll(diaChiService.validateAdministrativeHierarchy(tinhTrim, quanTrim, phuongTrim));
+        }
+
+        if (!fieldErrors.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "message", fieldErrors.values().iterator().next(),
+                    "errors", fieldErrors
+            ));
+        }
+
+        KhachHang kh = khachHangRepository.findById(currentUser.getId()).orElse(null);
+        if (kh == null) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Không tìm thấy khách hàng!"));
+        }
+
+        DiaChi dc = null;
+        if (diaChiId != null) {
+            dc = dcrepository.findById(diaChiId).orElse(null);
+            if (dc == null || dc.getKhachHang() == null || !dc.getKhachHang().getId().equals(kh.getId())) {
+                return ResponseEntity.status(403).body(Map.of(
+                        "success", false,
+                        "message", "Bạn không có quyền chỉnh sửa địa chỉ này!"
+                ));
+            }
+        } else {
+            dc = dcrepository.findFirstByKhachHangIdAndMacDinhTrue(kh.getId())
+                    .or(() -> dcrepository.findFirstByKhachHangIdOrderByIdDesc(kh.getId()))
+                    .orElse(null);
+        }
+
+        if (dc == null) {
+            dc = new DiaChi();
+            dc.setKhachHang(kh);
+            dc.setMacDinh(true);
+        }
+
+        kh.setHoTen(hoTenTrim);
+        kh.setSoDienThoai(sdtClean);
+        if (!emailTrim.isEmpty()) kh.setEmail(emailTrim);
+        khachHangRepository.save(kh);
+
+        // Cập nhật lại session AuthUser
+        currentUser.setHoTen(hoTenTrim);
+        currentUser.setSoDienThoai(sdtClean);
+        if (!emailTrim.isEmpty()) currentUser.setEmail(emailTrim);
+        session.setAttribute(AuthServiceImpl.SESSION_USER_KEY, currentUser);
+
+        dc.setDuong(duongTrim);
+        dc.setXaPhuong(phuongTrim);
+        dc.setQuanHuyen(quanTrim);
+        dc.setTinhThanhPho(tinhTrim);
+        dc.setMacDinh(true);
+        dcrepository.save(dc);
+
+        String formattedAddress = DiaChiService.formatFullAddress(dc);
+        Map<String, Object> resp = new HashMap<>();
+        resp.put("success", true);
+        resp.put("diaChiId", dc.getId());
+        resp.put("hoTen", hoTenTrim);
+        resp.put("soDienThoai", sdtClean);
+        resp.put("email", emailTrim);
+        resp.put("duong", dc.getDuong());
+        resp.put("xaPhuong", dc.getXaPhuong());
+        resp.put("quanHuyen", dc.getQuanHuyen());
+        resp.put("tinhThanhPho", dc.getTinhThanhPho());
+        resp.put("diaChi", formattedAddress);
+        resp.put("message", "Đã cập nhật địa chỉ nhận hàng thành công!");
+        return ResponseEntity.ok(resp);
     }
 
     // 2. Xử lý Đặt hàng Online (Trừ tồn kho nguyên tử, Chống bán trùng khi đông khách, Lưu hóa đơn & Chi tiết)
@@ -193,16 +269,17 @@ public class CheckoutController {
             return "redirect:/login?redirect=/checkout";
         }
 
-        CartDto cart = gioHangService.getGioHang(session);
-        if (cart == null || cart.getItems().isEmpty()) {
-            ra.addFlashAttribute("thongBaoLoi", "Giỏ hàng trống! Không thể hoàn tất đặt hàng.");
-            return "redirect:/gio-hang";
-        }
+        synchronized (org.springframework.web.util.WebUtils.getSessionMutex(session)) {
+            CartDto cart = gioHangService.getGioHang(session);
+            if (cart == null || cart.getItems().isEmpty()) {
+                ra.addFlashAttribute("thongBaoLoi", "Giỏ hàng trống! Không thể hoàn tất đặt hàng.");
+                return "redirect:/gio-hang";
+            }
 
-        if (hoTen == null || hoTen.trim().isEmpty() || soDienThoai == null || soDienThoai.trim().isEmpty() || diaChi == null || diaChi.trim().isEmpty() || diaChi.contains("Chưa thiết lập")) {
-            ra.addFlashAttribute("thongBaoLoi", "Bạn chưa có địa chỉ nhận hàng hợp lệ! Vui lòng bấm 'Thay Đổi' để nhập địa chỉ giao hàng.");
-            return "redirect:/checkout";
-        }
+            if (hoTen == null || hoTen.trim().isEmpty() || soDienThoai == null || soDienThoai.trim().isEmpty() || diaChi == null || diaChi.trim().isEmpty() || diaChi.contains("Chưa thiết lập")) {
+                ra.addFlashAttribute("thongBaoLoi", "Bạn chưa có địa chỉ nhận hàng hợp lệ! Vui lòng bấm 'Thay Đổi' để nhập địa chỉ giao hàng.");
+                return "redirect:/checkout";
+            }
 
         // BƯỚC 1: Kiểm tra và trừ tồn kho nguyên tử (Atomic deduction) cho tất cả sản phẩm
         // Nếu có 2 khách cùng mua 50 cái áo cùng lúc, query atomic sẽ chặn người thứ hai và rollback an toàn
@@ -248,28 +325,29 @@ public class CheckoutController {
         BigDecimal tienGiam = BigDecimal.ZERO;
         GiamGia voucher = null;
 
-        if (maVoucher != null && !maVoucher.isBlank()) {
-            var ggOpt = giamGiaRepository.findByMaGiamGiaAndTrangThaiTrue(maVoucher.trim());
+        String effectiveVoucherCode = (maVoucher != null && !maVoucher.isBlank()) ? maVoucher.trim() : cart.getMaVoucher();
+        if (effectiveVoucherCode != null && !effectiveVoucherCode.isBlank()) {
+            var ggOpt = giamGiaRepository.findByMaGiamGiaAndTrangThaiTrue(effectiveVoucherCode.trim());
             if (ggOpt.isEmpty()) {
-                ra.addFlashAttribute("thongBaoLoi", "Mã giảm giá [" + maVoucher.trim() + "] không tồn tại hoặc đã ngừng áp dụng!");
+                ra.addFlashAttribute("thongBaoLoi", "Mã giảm giá [" + effectiveVoucherCode.trim() + "] không tồn tại hoặc đã ngừng áp dụng!");
                 return "redirect:/checkout";
             }
             GiamGia gg = ggOpt.get();
             LocalDateTime now = LocalDateTime.now();
             if (gg.getNgayBatDau() != null && now.isBefore(gg.getNgayBatDau())) {
-                ra.addFlashAttribute("thongBaoLoi", "Mã giảm giá [" + maVoucher.trim() + "] chưa đến ngày bắt đầu áp dụng!");
+                ra.addFlashAttribute("thongBaoLoi", "Mã giảm giá [" + effectiveVoucherCode.trim() + "] chưa đến ngày bắt đầu áp dụng!");
                 return "redirect:/checkout";
             }
             if (gg.getNgayKetThuc() != null && now.isAfter(gg.getNgayKetThuc())) {
-                ra.addFlashAttribute("thongBaoLoi", "Mã giảm giá [" + maVoucher.trim() + "] đã hết hạn sử dụng!");
+                ra.addFlashAttribute("thongBaoLoi", "Mã giảm giá [" + effectiveVoucherCode.trim() + "] đã hết hạn sử dụng!");
                 return "redirect:/checkout";
             }
             if (gg.getSoLuong() == null || gg.getSoLuong() <= 0) {
-                ra.addFlashAttribute("thongBaoLoi", "Mã giảm giá [" + maVoucher.trim() + "] đã hết lượt sử dụng!");
+                ra.addFlashAttribute("thongBaoLoi", "Mã giảm giá [" + effectiveVoucherCode.trim() + "] đã hết lượt sử dụng!");
                 return "redirect:/checkout";
             }
             if (gg.getGiaTriToiThieu() != null && tamTinh.compareTo(gg.getGiaTriToiThieu()) < 0) {
-                ra.addFlashAttribute("thongBaoLoi", "Đơn hàng tối thiểu để áp dụng mã [" + maVoucher.trim() + "] là " + String.format("%,dđ", gg.getGiaTriToiThieu().longValue()).replace(',', '.') + "!");
+                ra.addFlashAttribute("thongBaoLoi", "Đơn hàng tối thiểu để áp dụng mã [" + effectiveVoucherCode.trim() + "] là " + String.format("%,dđ", gg.getGiaTriToiThieu().longValue()).replace(',', '.') + "!");
                 return "redirect:/checkout";
             }
 
@@ -303,7 +381,8 @@ public class CheckoutController {
         hd.setTongTien(tongThanhToan);
         hd.setPhuongThucThanhToan("BANKING".equalsIgnoreCase(phuongThucThanhToan)); // true = Chuyển khoản, false = COD
         hd.setHinhThucMuaHang(false); // false = Mua Online
-        hd.setDiaChiGiaoHang("[Người nhận: " + hoTen.trim() + " - SĐT: " + soDienThoai.trim() + "] " + diaChi.trim());
+        String snapshotDiaChi = DiaChiService.normalizeAddressString(diaChi);
+        hd.setDiaChiGiaoHang("[Người nhận: " + hoTen.trim() + " - SĐT: " + soDienThoai.trim() + "] " + snapshotDiaChi);
         hd.setGhiChu(ghiChu != null && !ghiChu.isBlank() ? ghiChu.trim() : null);
         hd.setTrangThai("Chờ xác nhận");
         hd.setNgayTao(LocalDateTime.now());
@@ -328,6 +407,7 @@ public class CheckoutController {
 
         ra.addFlashAttribute("thongBaoThanhCong", "Chúc mừng! Đơn hàng " + savedHd.getMaHoaDon() + " đã được đặt thành công!");
         return "redirect:/dat-hang/thanh-cong/" + savedHd.getId();
+        }
     }
 
     // 3. Trang thông báo Đặt Hàng Thành Công chi tiết
@@ -346,19 +426,63 @@ public class CheckoutController {
         return "client/thanh-cong";
     }
 
-    // 4. Lịch sử đơn hàng của tôi
+    // 4. Lịch sử đơn hàng của tôi (lọc theo tab trạng thái + phân trang + đếm từng tab)
     @GetMapping({"/don-hang-cua-toi", "/dhangcuatoi"})
-    public String donHangCuaToi(HttpSession session, Model model) {
+    public String donHangCuaToi(
+            @RequestParam(value = "trangThai", defaultValue = "tat-ca") String trangThai,
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            HttpSession session,
+            Model model,
+            RedirectAttributes ra) {
         AuthUser currentUser = (AuthUser) session.getAttribute(AuthServiceImpl.SESSION_USER_KEY);
-        List<HoaDon> danhSachDonHang;
-        if (currentUser != null) {
-            danhSachDonHang = hoaDonRepository.findByKhachHangIdOrderByNgayTaoDesc(currentUser.getId());
-        } else {
-            // Khách chưa đăng nhập: lấy danh sách đơn online mới nhất
-            danhSachDonHang = hoaDonRepository.findByHinhThucMuaHangFalseOrderByNgayTaoDesc().stream().limit(10).toList();
+        if (currentUser == null) {
+            ra.addFlashAttribute("errorMsg", "Vui lòng đăng nhập để xem lịch sử đơn hàng của bạn!");
+            return "redirect:/login?redirect=/don-hang-cua-toi";
         }
-        model.addAttribute("danhSachDonHang", danhSachDonHang);
+
+        var orderPage = orderHistoryService.getCustomerOrderHistory(currentUser.getId(), trangThai, page, 5);
+        var tabCounts = orderHistoryService.getStatusCountsForCustomer(currentUser.getId());
+
+        model.addAttribute("orderPage", orderPage);
+        model.addAttribute("danhSachDonHang", orderPage.getContent());
+        model.addAttribute("activeTab", trangThai != null ? trangThai.trim().toLowerCase(Locale.ROOT) : "tat-ca");
+        model.addAttribute("tabCounts", tabCounts);
         model.addAttribute("currentUser", currentUser);
         return "client/dhangcuatoi";
+    }
+
+    // 5. Khách hàng tự hủy đơn hàng ở trạng thái "Chờ xác nhận"
+    @PostMapping("/don-hang-cua-toi/huy/{id}")
+    public String huyDonHangCuaToi(
+            @PathVariable("id") Integer id,
+            @RequestParam(value = "lyDoChon", required = false) String lyDoChon,
+            @RequestParam(value = "lyDoKhac", required = false) String lyDoKhac,
+            HttpSession session,
+            RedirectAttributes ra) {
+        AuthUser currentUser = (AuthUser) session.getAttribute(AuthServiceImpl.SESSION_USER_KEY);
+        if (currentUser == null) {
+            ra.addFlashAttribute("errorMsg", "Vui lòng đăng nhập để thực hiện!");
+            return "redirect:/login?redirect=/don-hang-cua-toi";
+        }
+
+        String lyDo = "Khác".equalsIgnoreCase(lyDoChon != null ? lyDoChon.trim() : "")
+                ? lyDoKhac
+                : (lyDoChon != null && !lyDoChon.isBlank() ? lyDoChon : lyDoKhac);
+
+        try {
+            HoaDon cancelled = orderHistoryService.cancelCustomerOrder(id, currentUser.getId(), currentUser.getHoTen(), lyDo);
+            String msg = "Đã hủy đơn hàng [" + cancelled.getMaHoaDon() + "] thành công! Tồn kho đã được hoàn lại.";
+            if (Boolean.TRUE.equals(cancelled.getCanHoanTien())) {
+                msg += " Đơn thanh toán chuyển khoản đã được đánh dấu chờ hoàn tiền.";
+            }
+            ra.addFlashAttribute("thongBaoThanhCong", msg);
+            return "redirect:/don-hang-cua-toi?trangThai=da-huy";
+        } catch (SecurityException ex) {
+            ra.addFlashAttribute("thongBaoLoi", ex.getMessage());
+            return "redirect:/don-hang-cua-toi";
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            ra.addFlashAttribute("thongBaoLoi", ex.getMessage());
+            return "redirect:/don-hang-cua-toi";
+        }
     }
 }

@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
@@ -27,6 +28,7 @@ public class TaiKhoanClientController {
 
     private final KhachHangRepository khachHangRepository;
     private final Dcrepository dcrepository;
+    private final PasswordEncoder passwordEncoder;
 
     // 1. Giao diện Hồ sơ & Tùy chỉnh Địa chỉ của khách hàng
     @GetMapping
@@ -197,7 +199,11 @@ public class TaiKhoanClientController {
         KhachHang kh = khachHangRepository.findById(currentUser.getId()).orElse(null);
         if (kh == null) return "redirect:/login";
 
-        if (!matKhauHienTai.equals(kh.getMatKhau())) {
+        String stored = kh.getMatKhau();
+        boolean currentMatches = stored != null && ((stored.startsWith("$2a$") || stored.startsWith("$2b$") || stored.startsWith("$2y$"))
+                ? passwordEncoder.matches(matKhauHienTai, stored)
+                : matKhauHienTai.equals(stored));
+        if (!currentMatches) {
             ra.addFlashAttribute("thongBaoLoi", "Mật khẩu hiện tại không chính xác!");
             return "redirect:/tai-khoan?tab=mat-khau";
         }
@@ -212,7 +218,7 @@ public class TaiKhoanClientController {
             return "redirect:/tai-khoan?tab=mat-khau";
         }
 
-        kh.setMatKhau(matKhauMoi);
+        kh.setMatKhau(passwordEncoder.encode(matKhauMoi));
         khachHangRepository.save(kh);
         ra.addFlashAttribute("thongBaoThanhCong", "Đổi mật khẩu thành công!");
         return "redirect:/tai-khoan?tab=mat-khau";

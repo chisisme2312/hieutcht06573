@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle + ' | Luôn Vui Tươi Shop'}">Thông Tin | Luôn Vui Tươi Shop</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary-red: #dc2626; --dark-bg: #111111; }
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #1e293b; }
+        .navbar-main { background: #ffffff; border-bottom: 1px solid #e2e8f0; }
+        .brand-logo { font-weight: 800; font-size: 22px; color: #111; text-decoration: none; letter-spacing: -0.5px; }
+        .brand-logo span { color: var(--primary-red); }
+        .info-hero { background: linear-gradient(135deg, #111827 0%, #1f2937 100%); color: #fff; padding: 42px 0; }
+        .info-nav-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; }
+        .info-nav-link { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; color: #334155; text-decoration: none; font-size: 14px; font-weight: 500; transition: all 0.15s; }
+        .info-nav-link:hover { background: #f1f5f9; color: #0f172a; }
+        .info-nav-link.active { background: #fef2f2; color: var(--primary-red); font-weight: 700; }
+        .info-content-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 28px; }
+        .footer-dark { background: var(--dark-bg); color: #d1d5db; padding: 56px 0 28px; margin-top: 64px; }
+        .footer-title { color: #ffffff; font-weight: 700; font-size: 14px; margin-bottom: 16px; letter-spacing: 0.4px; }
+        .footer-links { list-style: none; padding: 0; margin: 0; }
+        .footer-links li { margin-bottom: 10px; }
+        .footer-links a { color: #9ca3af; text-decoration: none; font-size: 14px; transition: color 0.15s; }
+        .footer-links a:hover { color: #ffffff; }
+        .copyright-bar { border-top: 1px solid #27272a; margin-top: 36px; padding-top: 20px; font-size: 13px; color: #71717a; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-main sticky-top py-3">
+    <div class="container">
+        <a class="brand-logo" th:href="@{/}">LUÔN VUI TƯƠI <span>SHOP</span></a>
+        <div class="d-flex align-items-center gap-3 ms-auto">
+            <a th:href="@{/san-pham}" class="btn btn-sm btn-outline-dark fw-semibold">Sản phẩm</a>
+            <a th:href="@{/gio-hang}" class="btn btn-sm btn-danger fw-semibold position-relative" style="background: var(--primary-red);">
+                <i class="bi bi-cart3 me-1"></i> Giỏ hàng
+                <span class="badge bg-white text-danger ms-1" th:text="${cartCount != null ? cartCount : 0}">0</span>
+            </a>
+        </div>
+    </div>
+</nav>
+
+<section class="info-hero">
+    <div class="container">
+        <nav aria-label="breadcrumb" class="mb-2">
+            <ol class="breadcrumb mb-0 small">
+                <li class="breadcrumb-item"><a th:href="@{/}" class="text-white-50 text-decoration-none">Trang chủ</a></li>
+                <li class="breadcrumb-item active text-white" th:text="${pageTitle}">Thông tin</li>
+            </ol>
+        </nav>
+        <h1 class="h3 fw-bold mb-1" th:text="${pageTitle}">Tiêu đề</h1>
+        <p class="text-white-50 mb-0" th:text="${pageSubtitle}">Mô tả ngắn</p>
+    </div>
+</section>
+
+<main class="container py-5">
+    <div class="row g-4">
+        <div class="col-lg-3">
+            <div class="info-nav-card">
+                <div class="text-uppercase text-muted fw-bold px-2 mb-2" style="font-size: 11px;">Về chúng tôi</div>
+                <a th:href="@{/gioi-thieu}" class="info-nav-link" th:classappend="${pageKey == 'gioi-thieu'} ? 'active' : ''"><i class="bi bi-building"></i> Giới thiệu Luôn Vui Tươi</a>
+                <a th:href="@{/tuyen-dung}" class="info-nav-link" th:classappend="${pageKey == 'tuyen-dung'} ? 'active' : ''"><i class="bi bi-people"></i> Tuyển dụng</a>
+                <a th:href="@{/tin-tuc}" class="info-nav-link" th:classappend="${pageKey == 'tin-tuc'} ? 'active' : ''"><i class="bi bi-newspaper"></i> Tin tức thời trang</a>
+                <a th:href="@{/he-thong-cua-hang}" class="info-nav-link" th:classappend="${pageKey == 'he-thong-cua-hang'} ? 'active' : ''"><i class="bi bi-geo-alt"></i> Hệ thống cửa hàng</a>
+
+                <div class="text-uppercase text-muted fw-bold px-2 mt-3 mb-2" style="font-size: 11px;">Chính sách bán hàng</div>
+                <a th:href="@{/chinh-sach-doi-tra}" class="info-nav-link" th:classappend="${pageKey == 'chinh-sach-doi-tra'} ? 'active' : ''"><i class="bi bi-arrow-repeat"></i> Chính sách đổi trả 15 ngày</a>
+                <a th:href="@{/chinh-sach-bao-hanh}" class="info-nav-link" th:classappend="${pageKey == 'chinh-sach-bao-hanh'} ? 'active' : ''"><i class="bi bi-shield-check"></i> Chính sách bảo hành</a>
+                <a th:href="@{/chinh-sach-van-chuyen}" class="info-nav-link" th:classappend="${pageKey == 'chinh-sach-van-chuyen'} ? 'active' : ''"><i class="bi bi-truck"></i> Chính sách vận chuyển &amp; COD</a>
+                <a th:href="@{/huong-dan-chon-size}" class="info-nav-link" th:classappend="${pageKey == 'huong-dan-chon-size'} ? 'active' : ''"><i class="bi bi-rulers"></i> Hướng dẫn chọn Size chuẩn</a>
+            </div>
+        </div>
+
+        <div class="col-lg-9">
+            <div class="info-content-card" th:switch="${pageKey}">
+
+                <div th:case="'gioi-thieu'">
+                    <h4 class="fw-bold mb-3">Câu chuyện thương hiệu Luôn Vui Tươi Shop</h4>
+                    <p>Luôn Vui Tươi Shop là thương hiệu thời trang nam hiện đại được xây dựng với sứ mệnh mang đến những sản phẩm áo thun, polo, sơ mi chất lượng cao, form dáng chuẩn người Việt cùng mức giá hợp lý.</p>
+                    <div class="row g-3 mt-2">
+                        <div class="col-md-4"><div class="p-3 rounded bg-light"><div class="fw-bold text-danger">100% Cotton / Pique</div><div class="small text-muted">Thoáng mát, thấm hút mồ hôi tốt, ít nhăn.</div></div></div>
+                        <div class="col-md-4"><div class="p-3 rounded bg-light"><div class="fw-bold text-danger">Form chuẩn hiện đại</div><div class="small text-muted">Tôn dáng, dễ phối đi làm lẫn đi chơi.</div></div></div>
+                        <div class="col-md-4"><div class="p-3 rounded bg-light"><div class="fw-bold text-danger">Hậu mãi tận tâm</div><div class="small text-muted">Đổi trả 15 ngày, freeship đơn từ 399.000đ.</div></div></div>
+                    </div>
+                </div>
+
+                <div th:case="'tuyen-dung'">
+                    <h4 class="fw-bold mb-3">Cơ hội nghề nghiệp tại Luôn Vui Tươi Shop</h4>
+                    <p>Chúng tôi luôn tìm kiếm các bạn trẻ yêu thích thời trang và công nghệ để cùng phát triển:</p>
+                    <ul class="list-group list-group-flush mb-3">
+                        <li class="list-group-item px-0"><strong>Nhân viên tư vấn bán hàng (Full-time / Part-time)</strong> — Hà Nội &amp; TP.HCM — Thu nhập 8–14 triệu/tháng + thưởng doanh số.</li>
+                        <li class="list-group-item px-0"><strong>Chuyên viên vận hành đơn hàng &amp; CSKH Online</strong> — Làm việc tại văn phòng Cầu Giấy, Hà Nội.</li>
+                        <li class="list-group-item px-0"><strong>Content Creator / Livestream Thời Trang Nam</strong> — Có kinh nghiệm quay dựng video ngắn.</li>
+                    </ul>
+                    <div class="alert alert-light border mb-0">Ứng tuyển qua email: <strong>tuyendung@luonvuituoi.vn</strong> hoặc hotline <strong>0989 792 893</strong>.</div>
+                </div>
+
+                <div th:case="'tin-tuc'">
+                    <h4 class="fw-bold mb-3">Tin tức &amp; Gợi ý phối đồ</h4>
+                    <div class="vstack gap-3">
+                        <div class="p-3 border rounded-3">
+                            <span class="badge bg-danger mb-2">Xu hướng 2026</span>
+                            <h6 class="fw-bold mb-1">5 cách phối Áo Polo cùng Quần Âu tối giản cho ngày đi làm</h6>
+                            <p class="small text-muted mb-0">Ưu tiên gam màu trung tính như đen, trắng, navy hoặc be để tạo vẻ ngoài gọn gàng và lịch sự.</p>
+                        </div>
+                        <div class="p-3 border rounded-3">
+                            <span class="badge bg-dark mb-2">Bảo quản</span>
+                            <h6 class="fw-bold mb-1">Mẹo giặt áo thun Cotton giữ form và không phai màu</h6>
+                            <p class="small text-muted mb-0">Lộn trái áo khi giặt, không dùng nước nóng trên 40°C và phơi nơi thoáng mát tránh nắng gắt.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div th:case="'he-thong-cua-hang'">
+                    <h4 class="fw-bold mb-3">Hệ thống cửa hàng chính hãng</h4>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="p-3 border rounded-3 h-100">
+                                <h6 class="fw-bold text-danger">Cơ sở 1 — Hà Nội</h6>
+                                <p class="small mb-1"><i class="bi bi-geo-alt me-1"></i> Số 88 Xuân Thủy, Dịch Vọng, Cầu Giấy, Hà Nội</p>
+                                <p class="small mb-1"><i class="bi bi-clock me-1"></i> Mở cửa: 08:30 – 22:00 (Tất cả các ngày)</p>
+                                <p class="small mb-0"><i class="bi bi-telephone me-1"></i> 0989 792 893</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="p-3 border rounded-3 h-100">
+                                <h6 class="fw-bold text-danger">Cơ sở 2 — TP. Hồ Chí Minh</h6>
+                                <p class="small mb-1"><i class="bi bi-geo-alt me-1"></i> Số 210 Lê Văn Sỹ, Phường 14, Quận 3, TP.HCM</p>
+                                <p class="small mb-1"><i class="bi bi-clock me-1"></i> Mở cửa: 09:00 – 22:00 (Tất cả các ngày)</p>
+                                <p class="small mb-0"><i class="bi bi-telephone me-1"></i> 0989 792 893</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div th:case="'chinh-sach-doi-tra'">
+                    <h4 class="fw-bold mb-3">Chính sách đổi trả trong 15 ngày</h4>
+                    <ul>
+                        <li class="mb-2">Hỗ trợ đổi size, đổi mẫu trong vòng <strong>15 ngày</strong> kể từ ngày nhận hàng.</li>
+                        <li class="mb-2">Sản phẩm đổi trả còn nguyên tem mác, chưa qua sử dụng, chưa giặt tẩy và không có mùi lạ.</li>
+                        <li class="mb-2"><strong>Miễn phí vận chuyển đổi hàng 2 chiều</strong> nếu sản phẩm bị lỗi sản xuất hoặc giao nhầm mẫu/size.</li>
+                        <li>Với đơn hàng đã hủy ở trạng thái Chờ xác nhận và đã chuyển khoản trước, bộ phận CSKH sẽ liên hệ hoàn tiền trong 1–3 ngày làm việc.</li>
+                    </ul>
+                </div>
+
+                <div th:case="'chinh-sach-bao-hanh'">
+                    <h4 class="fw-bold mb-3">Chính sách bảo hành sản phẩm</h4>
+                    <ul>
+                        <li class="mb-2">Bảo hành <strong>6 tháng</strong> đối với lỗi đường chỉ may, cúc áo, khóa kéo và bong tróc hình in kỹ thuật số.</li>
+                        <li class="mb-2">Hỗ trợ sửa chữa miễn phí tại hệ thống cửa hàng Luôn Vui Tươi Shop.</li>
+                        <li>Không áp dụng bảo hành với hư hỏng do tác động ngoại lực, chất tẩy mạnh hoặc bảo quản sai hướng dẫn trên nhãn mác.</li>
+                    </ul>
+                </div>
+
+                <div th:case="'chinh-sach-van-chuyen'">
+                    <h4 class="fw-bold mb-3">Chính sách vận chuyển &amp; Thanh toán COD</h4>
+                    <ul>
+                        <li class="mb-2"><strong>Miễn phí giao hàng toàn quốc</strong> cho đơn hàng có tạm tính từ <strong>399.000đ</strong> trở lên.</li>
+                        <li class="mb-2">Đơn hàng dưới 399.000đ áp dụng phí vận chuyển đồng giá <strong>30.000đ</strong>.</li>
+                        <li class="mb-2">Thời gian giao hàng dự kiến: <strong>1–2 ngày</strong> nội thành Hà Nội/TP.HCM, <strong>2–4 ngày</strong> các tỉnh thành khác.</li>
+                        <li>Hỗ trợ <strong>thanh toán khi nhận hàng (COD)</strong> hoặc chuyển khoản ngân hàng qua mã QR. Khách hàng được kiểm tra ngoại quan sản phẩm trước khi thanh toán.</li>
+                    </ul>
+                </div>
+
+                <div th:case="'huong-dan-chon-size'">
+                    <h4 class="fw-bold mb-3">Bảng hướng dẫn chọn Size áo nam</h4>
+                    <p class="small text-muted">Nếu bạn thích mặc rộng thoải mái (oversize nhẹ), vui lòng chọn tăng thêm 1 size so với bảng dưới đây.</p>
+                    <div class="table-responsive">
+                        <table class="table table-bordered align-middle text-center mb-0">
+                            <thead class="table-dark">
+                            <tr>
+                                <th>Size</th>
+                                <th>Chiều cao (cm)</th>
+                                <th>Cân nặng (kg)</th>
+                                <th>Rộng ngực (cm)</th>
+                                <th>Dài áo (cm)</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr><td class="fw-bold">S</td><td>1m58 – 1m65</td><td>48 – 56 kg</td><td>49</td><td>66</td></tr>
+                            <tr><td class="fw-bold">M</td><td>1m65 – 1m72</td><td>57 – 65 kg</td><td>51</td><td>68</td></tr>
+                            <tr><td class="fw-bold">L</td><td>1m70 – 1m77</td><td>66 – 74 kg</td><td>53</td><td>70</td></tr>
+                            <tr><td class="fw-bold">XL</td><td>1m75 – 1m83</td><td>75 – 84 kg</td><td>55</td><td>72</td></tr>
+                            <tr><td class="fw-bold">XXL</td><td>1m80 – 1m88</td><td>85 – 95 kg</td><td>57</td><td>74</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer class="footer-dark">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-4 col-md-6">
+                <h5 class="fw-bold text-white mb-3">LUÔN VUI TƯƠI <span class="text-danger">SHOP</span></h5>
+                <p style="color: #aaaaaa; line-height: 1.7;">Thương hiệu thời trang nam hiện đại với sứ mệnh mang đến sản phẩm áo thun, polo, sơ mi chất lượng cao, thiết kế trẻ trung cùng trải nghiệm mua sắm tiện lợi nhất.</p>
+                <div class="d-flex gap-3 mt-3">
+                    <a href="https://facebook.com" target="_blank" rel="noopener" class="text-white fs-5"><i class="bi bi-facebook"></i></a>
+                    <a href="https://instagram.com" target="_blank" rel="noopener" class="text-white fs-5"><i class="bi bi-instagram"></i></a>
+                    <a href="https://tiktok.com" target="_blank" rel="noopener" class="text-white fs-5"><i class="bi bi-tiktok"></i></a>
+                    <a href="https://youtube.com" target="_blank" rel="noopener" class="text-white fs-5"><i class="bi bi-youtube"></i></a>
+                </div>
+            </div>
+
+            <div class="col-lg-2 col-md-6 col-6">
+                <h6 class="footer-title">VỀ CHÚNG TÔI</h6>
+                <ul class="footer-links">
+                    <li><a th:href="@{/gioi-thieu}">Giới thiệu Luôn Vui Tươi</a></li>
+                    <li><a th:href="@{/tuyen-dung}">Tuyển dụng</a></li>
+                    <li><a th:href="@{/tin-tuc}">Tin tức thời trang</a></li>
+                    <li><a th:href="@{/he-thong-cua-hang}">Hệ thống cửa hàng</a></li>
+                </ul>
+            </div>
+
+            <div class="col-lg-3 col-md-6 col-6">
+                <h6 class="footer-title">CHÍNH SÁCH BÁN HÀNG</h6>
+                <ul class="footer-links">
+                    <li><a th:href="@{/chinh-sach-doi-tra}">Chính sách đổi trả 15 ngày</a></li>
+                    <li><a th:href="@{/chinh-sach-bao-hanh}">Chính sách bảo hành sản phẩm</a></li>
+                    <li><a th:href="@{/chinh-sach-van-chuyen}">Chính sách vận chuyển &amp; COD</a></li>
+                    <li><a th:href="@{/huong-dan-chon-size}">Hướng dẫn chọn Size áo chuẩn</a></li>
+                </ul>
+            </div>
+
+            <div class="col-lg-3 col-md-6">
+                <h6 class="footer-title">KẾT NỐI VỚI CHÚNG TÔI</h6>
+                <p style="color: #aaaaaa;">Đăng ký tài khoản thành viên để nhận nhiều ưu đãi hấp dẫn:</p>
+                <a th:href="@{/dang-ky}" class="btn btn-danger fw-bold px-4 py-2" style="background: var(--primary-red); border-radius: 6px;">ĐĂNG KÝ</a>
+            </div>
+        </div>
+
+        <div class="copyright-bar text-center">
+            <p class="mb-0">© 2026 LUÔN VUI TƯƠI SHOP</p>
+        </div>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

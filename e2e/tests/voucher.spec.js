@@ -119,10 +119,15 @@ test.describe('3. Kiểm thử Voucher Giảm Giá Chi Tiết', () => {
 
   test('Áp dụng mã voucher không tồn tại / sai -> Báo lỗi rõ ràng qua API', async ({ page }) => {
     await page.goto('/gio-hang');
+    const cookies = await page.context().cookies();
+    const xsrf = cookies.find(c => c.name === 'XSRF-TOKEN')?.value || '';
 
     const res = await page.request.post('/gio-hang/voucher/ap-dung', {
       form: { maVoucher: 'MA_KHONG_TON_TAI' },
-      headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-XSRF-TOKEN': decodeURIComponent(xsrf)
+      }
     });
     const data = await res.json();
     expect(data.success).toBe(false);

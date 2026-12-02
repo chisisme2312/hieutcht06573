@@ -1,5 +1,6 @@
 package com.luonvuituoi.shop.service.impl;
 
+import com.luonvuituoi.shop.dto.ProductCardDto;
 import com.luonvuituoi.shop.entity.*;
 import com.luonvuituoi.shop.repository.*;
 import com.luonvuituoi.shop.service.SanPhamService;
@@ -31,9 +32,75 @@ public class SanPhamServiceImpl implements SanPhamService {
         return sanPhamRepository.findAll();
     }
 
+    private static final String DEFAULT_PRODUCT_IMAGE = "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600";
+
     @Override
+    @Transactional(readOnly = true)
     public List<SanPham> getActiveWithDetails() {
-        return sanPhamRepository.findAllActiveWithDetails();
+        List<SanPham> base = sanPhamRepository.findAllActiveBaseWithMeta();
+        if (!base.isEmpty()) {
+            sanPhamRepository.findAllActiveWithImages();
+            sanPhamRepository.findAllActiveWithVariantsAndPromo();
+        }
+        return base;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProductCardDto> getHomeProductCards() {
+        List<SanPham> products = getActiveWithDetails();
+        List<ProductCardDto> cards = new ArrayList<>(products.size());
+
+        for (SanPham sp : products) {
+            String anhDaiDien = DEFAULT_PRODUCT_IMAGE;
+            if (sp.getDanhSachAnh() != null && !sp.getDanhSachAnh().isEmpty()) {
+                anhDaiDien = sp.getDanhSachAnh().stream()
+                        .filter(a -> a.getAnhUrl() != null && !a.getAnhUrl().isBlank())
+                        .min(Comparator.comparing(Anh::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+                        .map(Anh::getAnhUrl)
+                        .orElse(DEFAULT_PRODUCT_IMAGE);
+            }
+
+            SanPhamChiTiet cheapestVariant = null;
+            if (sp.getDanhSachChiTiet() != null && !sp.getDanhSachChiTiet().isEmpty()) {
+                cheapestVariant = sp.getDanhSachChiTiet().stream()
+                        .filter(ct -> ct.getGiaBan() != null && !Boolean.FALSE.equals(ct.getTrangThai()))
+                        .min(Comparator.comparing(SanPhamChiTiet::getGiaBan)
+                                .thenComparing(SanPhamChiTiet::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+                        .orElseGet(() -> sp.getDanhSachChiTiet().stream()
+                                .filter(ct -> ct.getGiaBan() != null)
+                                .min(Comparator.comparing(SanPhamChiTiet::getGiaBan))
+                                .orElse(null));
+            }
+
+            BigDecimal giaBan = cheapestVariant != null ? cheapestVariant.getGiaBan() : null;
+            BigDecimal giaGoc = cheapestVariant != null ? cheapestVariant.getGiaBanBanDau() : null;
+            Integer phanTramGiam = null;
+            BigDecimal soTienGiam = null;
+            if (cheapestVariant != null && cheapestVariant.getKhuyenMai() != null) {
+                KhuyenMai km = cheapestVariant.getKhuyenMai();
+                if (km.getPhanTramGiam() != null && km.getPhanTramGiam() > 0) {
+                    phanTramGiam = km.getPhanTramGiam();
+                } else if (km.getSoTienGiam() != null && km.getSoTienGiam().compareTo(BigDecimal.ZERO) > 0) {
+                    soTienGiam = km.getSoTienGiam();
+                }
+            }
+
+            cards.add(ProductCardDto.builder()
+                    .id(sp.getId())
+                    .tenSanPham(sp.getTenSanPham())
+                    .anhDaiDien(anhDaiDien)
+                    .tenNhaCungCap(sp.getNhaCungCap() != null ? sp.getNhaCungCap().getTenNhaCungCap() : "LUÔN VUI TƯƠI")
+                    .tenChatLieu(sp.getChatLieu() != null ? sp.getChatLieu().getTenChatLieu() : null)
+                    .tenLoaiSanPham(sp.getLoaiSanPham() != null ? sp.getLoaiSanPham().getTenLoaiSanPham() : null)
+                    .giaBanThapNhat(giaBan)
+                    .giaGoc(giaGoc)
+                    .phanTramGiam(phanTramGiam)
+                    .soTienGiam(soTienGiam)
+                    .coBienThe(cheapestVariant != null)
+                    .build());
+        }
+        return cards;
     }
 
     @Override

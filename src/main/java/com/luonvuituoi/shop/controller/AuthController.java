@@ -8,6 +8,7 @@ import com.luonvuituoi.shop.repository.KhachHangRepository;
 import com.luonvuituoi.shop.service.AuthService;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
@@ -25,6 +26,7 @@ public class AuthController {
     private final AuthService authService;
     private final KhachHangRepository khachHangRepository;
     private final Dcrepository dcrepository;
+    private final PasswordEncoder passwordEncoder;
 
     @GetMapping("/login")
     public String loginPage(@RequestParam(value = "redirect", required = false) String redirect,
@@ -139,7 +141,7 @@ public class AuthController {
             if (hoTen != null && !hoTen.isBlank()) kh.setHoTen(hoTen.trim());
             if (emailTrim != null) kh.setEmail(emailTrim);
             if (password != null && !password.isBlank() && password.equals(confirmPassword)) {
-                kh.setMatKhau(password.trim());
+                kh.setMatKhau(passwordEncoder.encode(password.trim()));
             }
             khachHangRepository.save(kh);
 
@@ -174,7 +176,7 @@ public class AuthController {
                 KhachHang kh = khEmailOpt.get();
                 if (hoTen != null && !hoTen.isBlank()) kh.setHoTen(hoTen.trim());
                 if (password != null && !password.isBlank() && password.equals(confirmPassword)) {
-                    kh.setMatKhau(password.trim());
+                    kh.setMatKhau(passwordEncoder.encode(password.trim()));
                 }
                 khachHangRepository.save(kh);
 
@@ -220,7 +222,7 @@ public class AuthController {
         kh.setHoTen(hoTen.trim());
         kh.setSoDienThoai(sdtTrim);
         kh.setEmail(emailTrim);
-        kh.setMatKhau(password.trim());
+        kh.setMatKhau(passwordEncoder.encode(password.trim()));
         kh.setGioiTinh(true);
         kh.setTrangThai(true);
         kh.setNgayTao(LocalDateTime.now());

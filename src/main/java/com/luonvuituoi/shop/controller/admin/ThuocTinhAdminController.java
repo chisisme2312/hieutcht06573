@@ -47,7 +47,7 @@ public class ThuocTinhAdminController {
         return "admin/thuoc-tinh/mau-sac";
     }
 
-    @GetMapping("/mau-sac/delete/{id}")
+    @PostMapping("/mau-sac/delete/{id}")
     public String deleteMauSac(@PathVariable("id") Integer id, RedirectAttributes ra) {
         try {
             thuocTinhService.deleteMauSac(id);
@@ -90,7 +90,7 @@ public class ThuocTinhAdminController {
         return "admin/thuoc-tinh/kich-thuoc";
     }
 
-    @GetMapping("/kich-thuoc/delete/{id}")
+    @PostMapping("/kich-thuoc/delete/{id}")
     public String deleteKichThuoc(@PathVariable("id") Integer id, RedirectAttributes ra) {
         try {
             thuocTinhService.deleteKichThuoc(id);
@@ -133,7 +133,7 @@ public class ThuocTinhAdminController {
         return "admin/thuoc-tinh/chat-lieu";
     }
 
-    @GetMapping("/chat-lieu/delete/{id}")
+    @PostMapping("/chat-lieu/delete/{id}")
     public String deleteChatLieu(@PathVariable("id") Integer id, RedirectAttributes ra) {
         try {
             thuocTinhService.deleteChatLieu(id);
@@ -176,7 +176,7 @@ public class ThuocTinhAdminController {
         return "admin/thuoc-tinh/loai-san-pham";
     }
 
-    @GetMapping("/loai-san-pham/delete/{id}")
+    @PostMapping("/loai-san-pham/delete/{id}")
     public String deleteLoaiSanPham(@PathVariable("id") Integer id, RedirectAttributes ra) {
         try {
             thuocTinhService.deleteLoaiSanPham(id);
@@ -219,7 +219,7 @@ public class ThuocTinhAdminController {
         return "admin/thuoc-tinh/nha-cung-cap";
     }
 
-    @GetMapping("/nha-cung-cap/delete/{id}")
+    @PostMapping("/nha-cung-cap/delete/{id}")
     public String deleteNhaCungCap(@PathVariable("id") Integer id, RedirectAttributes ra) {
         try {
             thuocTinhService.deleteNhaCungCap(id);

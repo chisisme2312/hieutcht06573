@@ -123,16 +123,7 @@ public class GioHangController {
         }
     }
 
-    // 4. Xóa một sản phẩm khỏi giỏ
-    @GetMapping("/xoa/{id}")
-    public String xoaSanPham(@PathVariable("id") Integer sanPhamChiTietId,
-                             HttpSession session,
-                             RedirectAttributes ra) {
-        gioHangService.xoaSanPham(session, sanPhamChiTietId);
-        ra.addFlashAttribute("thongBaoThanhCong", "Đã xóa sản phẩm khỏi giỏ hàng!");
-        return "redirect:/gio-hang";
-    }
-
+    // 4. Xóa một sản phẩm khỏi giỏ (chỉ dùng POST để chống CSRF)
     @PostMapping("/xoa/{id}")
     public Object xoaSanPhamPost(@PathVariable("id") Integer sanPhamChiTietId,
                                  HttpSession session,

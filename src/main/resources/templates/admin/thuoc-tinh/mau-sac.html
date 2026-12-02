@@ -103,11 +103,12 @@
                                             <a th:href="@{'/admin/thuoc-tinh/mau-sac/edit/' + ${ms.id}}" class="btn btn-sm btn-outline-primary me-1" title="Sửa">
                                                 <i class="bi bi-pencil-square"></i>
                                             </a>
-                                            <a th:href="@{'/admin/thuoc-tinh/mau-sac/delete/' + ${ms.id}}" 
-                                               onclick="return confirm('Bạn có chắc chắn muốn xóa màu sắc này?')"
-                                               class="btn btn-sm btn-outline-danger" title="Xóa">
-                                                <i class="bi bi-trash3"></i>
-                                            </a>
+                                            <form th:action="@{'/admin/thuoc-tinh/mau-sac/delete/' + ${ms.id}}" method="post" class="d-inline"
+                                                  onsubmit="return confirm('Bạn có chắc chắn muốn xóa màu sắc này?')">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa">
+                                                    <i class="bi bi-trash3"></i>
+                                                </button>
+                                            </form>
                                         </td>
                                     </tr>
                                 </tbody>

@@ -60,6 +60,18 @@ public class HoaDon {
     @Column(name = "ngay_tao")
     private LocalDateTime ngayTao;
 
+    @Column(name = "ly_do_huy")
+    private String lyDoHuy;
+
+    @Column(name = "ngay_huy")
+    private LocalDateTime ngayHuy;
+
+    @Column(name = "nguoi_huy")
+    private String nguoiHuy;
+
+    @Column(name = "can_hoan_tien")
+    private Boolean canHoanTien;
+
     @OneToMany(mappedBy = "hoaDon", cascade = CascadeType.ALL)
     private List<HoaDonChiTiet> danhSachChiTiet;
     @Transient

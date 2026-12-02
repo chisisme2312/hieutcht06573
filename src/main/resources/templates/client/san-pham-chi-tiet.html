@@ -697,7 +697,7 @@
             </div>
 
             <!-- Form Thêm Vào Giỏ Hàng -->
-            <form id="addToCartForm" action="/gio-hang/them" method="POST">
+            <form id="addToCartForm" th:action="@{/gio-hang/them}" method="POST">
                 
                 <!-- Hidden Input lưu biến thể ID được chọn -->
                 <input type="hidden" name="sanPhamChiTietId" id="selectedVariantId" value="">
@@ -815,7 +815,7 @@
             <!-- Tab 1: Mô Tả -->
             <div class="tab-pane fade show active" id="desc-content">
                 <h6 class="fw-bold mb-3">Đặc điểm nổi bật của <span th:text="${sp.tenSanPham}">Sản phẩm</span>:</h6>
-                <div th:utext="${sp.moTa != null and !sp.moTa.blank ? sp.moTa : 'Sản phẩm được thiết kế tối giản, chất liệu cao cấp thấm hút mồ hôi tối đa, đem lại cảm giác thoải mái suốt cả ngày dài năng động.'}">
+                <div th:text="${sp.moTa != null and !sp.moTa.blank ? sp.moTa : 'Sản phẩm được thiết kế tối giản, chất liệu cao cấp thấm hút mồ hôi tối đa, đem lại cảm giác thoải mái suốt cả ngày dài năng động.'}">
                     Mô tả sản phẩm
                 </div>
             </div>
@@ -1000,19 +1000,17 @@
             <div class="col-lg-3 col-md-6 col-6">
                 <h6 class="footer-title">CHÍNH SÁCH BÁN HÀNG</h6>
                 <ul class="footer-links">
-                    <li><a href="#">Chính sách đổi trả 15 ngày</a></li>
-                    <li><a href="#">Chính sách bảo hành sản phẩm</a></li>
-                    <li><a href="#">Chính sách vận chuyển & COD</a></li>
+                    <li><a th:href="@{/chinh-sach-doi-tra}">Chính sách đổi trả 15 ngày</a></li>
+                    <li><a th:href="@{/chinh-sach-bao-hanh}">Chính sách bảo hành sản phẩm</a></li>
+                    <li><a th:href="@{/chinh-sach-van-chuyen}">Chính sách vận chuyển & COD</a></li>
+                    <li><a th:href="@{/huong-dan-chon-size}">Hướng dẫn chọn Size áo chuẩn</a></li>
                 </ul>
             </div>
 
             <div class="col-lg-3 col-md-6">
                 <h6 class="footer-title">KẾT NỐI VỚI CHÚNG TÔI</h6>
-                <p style="color: #9ca3af;">Đăng ký nhận mã giảm giá 10% cho đơn hàng đầu tiên:</p>
-                <div class="input-group mb-3">
-                    <input type="email" class="form-control" placeholder="Nhập email..." style="font-size: 13px;">
-                    <button class="btn btn-danger fw-bold" style="background: var(--primary-red);">ĐĂNG KÝ</button>
-                </div>
+                <p style="color: #9ca3af;">Đăng ký tài khoản thành viên để nhận nhiều ưu đãi hấp dẫn:</p>
+                <a th:href="@{/dang-ky}" class="btn btn-danger fw-bold px-4 py-2" style="background: var(--primary-red); border-radius: 6px;">ĐĂNG KÝ</a>
             </div>
         </div>
 
@@ -1198,12 +1196,14 @@
         formData.append('sanPhamChiTietId', variantId);
         formData.append('soLuong', qty);
 
+        const csrfMatch = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+        const headers = { 'X-Requested-With': 'XMLHttpRequest' };
+        if (csrfMatch) headers['X-XSRF-TOKEN'] = decodeURIComponent(csrfMatch[1]);
+
         fetch('/gio-hang/them', {
             method: 'POST',
             body: formData,
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest'
-            }
+            headers: headers
         })
         .then(response => response.json())
         .then(data => {

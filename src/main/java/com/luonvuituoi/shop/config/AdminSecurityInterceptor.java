@@ -35,7 +35,14 @@ public class AdminSecurityInterceptor implements HandlerInterceptor {
             return false;
         }
 
-        // 3. Là Admin hoặc Nhân viên -> Cho phép truy cập
+        // 3. Phân quyền vai trò: Chỉ ADMIN mới được quản lý Nhân viên
+        String uri = request.getRequestURI();
+        if (uri.startsWith("/admin/nhan-vien") && !"ADMIN".equalsIgnoreCase(currentUser.getVaiTro())) {
+            response.sendRedirect("/admin?error=access_denied");
+            return false;
+        }
+
+        // 4. Là Admin hoặc Nhân viên hợp lệ -> Cho phép truy cập
         return true;
     }
 }

@@ -29,6 +29,38 @@
         background: #ffffff;
         box-shadow: 0 2px 4px rgba(0,0,0,0.02);
     }
+    .orders-table-wrap {
+        max-height: 70vh;
+        overflow: auto;
+        position: relative;
+    }
+    .orders-table-wrap thead th {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        background-color: #f8f9fa;
+        white-space: nowrap;
+        box-shadow: inset 0 -1px 0 #dee2e6;
+    }
+    .orders-table-wrap th.col-actions,
+    .orders-table-wrap td.col-actions {
+        position: sticky;
+        right: 0;
+        z-index: 2;
+        background-color: #ffffff;
+        box-shadow: -6px 0 12px -6px rgba(15, 23, 42, 0.15);
+        white-space: nowrap;
+    }
+    .orders-table-wrap thead th.col-actions {
+        z-index: 4;
+        background-color: #f8f9fa;
+    }
+    .orders-table-wrap tbody tr:hover td.col-actions {
+        background-color: #f8fafc;
+    }
+    .orders-table-wrap td.col-actions .btn {
+        white-space: nowrap;
+    }
 </style>
 <body>
 <div class="container-fluid">
@@ -89,7 +121,7 @@
 
             <!-- Bảng Danh Sách Đơn Hàng -->
             <div class="card card-custom p-3 shadow-sm border-0">
-                <div class="table-responsive">
+                <div class="orders-table-wrap">
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-light text-secondary text-uppercase" style="font-size: 12.5px;">
                         <tr>
@@ -101,7 +133,7 @@
                             <th>Địa Chỉ Nhận Hàng</th>
                             <th>Trạng Thái</th>
                             <th>Ngày Tạo</th>
-                            <th class="text-end" style="min-width: 170px;">Thao Tác</th>
+                            <th class="text-end col-actions">Thao Tác</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -141,12 +173,16 @@
                                                        (hd.trangThai == 'Đã hoàn thành' ? 'bg-success text-white' : 'bg-danger text-white')))}"
                                       th:text="${hd.trangThai}">
                                 </span>
+                                <div th:if="${hd.trangThai == 'Đã hủy' and hd.lyDoHuy != null}" class="text-danger mt-1" style="font-size: 11px; max-width: 160px;">
+                                    <span th:text="'Lý do: ' + ${hd.lyDoHuy}"></span>
+                                </div>
+                                <span th:if="${hd.trangThai == 'Đã hủy' and hd.canHoanTien == true}" class="badge bg-warning text-dark mt-1" style="font-size: 10px;">Cần hoàn tiền</span>
                             </td>
                             <td>
                                 <span class="small text-muted" th:text="${hd.ngayTao != null ? #temporals.format(hd.ngayTao, 'dd/MM/yyyy HH:mm') : ''}"></span>
                             </td>
-                            <td class="text-end">
-                                <div class="d-flex justify-content-end gap-1">
+                            <td class="text-end col-actions">
+                                <div class="d-flex justify-content-end flex-nowrap gap-1">
                                     <!-- Nút Xem chi tiết -->
                                     <a th:href="@{'/admin/hoa-don/' + ${hd.id}}" class="btn btn-outline-dark btn-sm fw-semibold" title="Xem chi tiết đơn hàng">
                                         <i class="bi bi-eye"></i> Xem
@@ -176,13 +212,13 @@
                                     </form>
 
                                     <!-- Nút Hủy đơn (Hoàn kho tự động) -->
-                                    <a th:if="${hd.trangThai != 'Đã hoàn thành' and hd.trangThai != 'Đã hủy'}" 
-                                       th:href="@{'/admin/don-hang/huy/' + ${hd.id}}" 
-                                       class="btn btn-outline-danger btn-sm fw-semibold" 
-                                       onclick="return confirm('Bạn có chắc chắn muốn hủy đơn hàng này? Hệ thống sẽ tự động hoàn trả số lượng vào kho.')" 
-                                       title="Hủy đơn">
-                                        <i class="bi bi-x-circle"></i> Hủy
-                                    </a>
+                                    <form th:if="${hd.trangThai != 'Đã hoàn thành' and hd.trangThai != 'Đã hủy'}"
+                                          th:action="@{'/admin/don-hang/huy/' + ${hd.id}}" method="post" class="d-inline"
+                                          onsubmit="return confirm('Bạn có chắc chắn muốn hủy đơn hàng này? Hệ thống sẽ tự động hoàn trả số lượng vào kho.')">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm fw-semibold" title="Hủy đơn">
+                                            <i class="bi bi-x-circle"></i> Hủy
+                                        </button>
+                                    </form>
                                 </div>
                             </td>
                         </tr>

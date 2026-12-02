@@ -23,12 +23,13 @@
             --border-color: #e5e7eb;
         }
 
-        body {
+        html, body {
             font-family: 'Plus Jakarta Sans', sans-serif;
             color: var(--text-main);
             background-color: #ffffff;
             margin: 0;
             padding: 0;
+            overflow-x: hidden;
         }
 
         /* Top Announcement Bar */
@@ -534,46 +535,43 @@
                 
                 <!-- Ảnh sản phẩm -->
                 <div class="product-thumb">
-                    <!-- Lấy ảnh đầu tiên nếu có -->
                     <a th:href="@{'/san-pham/' + ${sp.id}}" class="d-block w-100 h-100">
-                        <img th:if="${sp.danhSachAnh != null and !sp.danhSachAnh.empty}" 
-                             th:src="${sp.danhSachAnh.iterator().next().anhUrl}" 
-                             onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600';"
-                             th:alt="${sp.tenSanPham}">
-                        <img th:unless="${sp.danhSachAnh != null and !sp.danhSachAnh.empty}" 
-                             src="https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600" 
+                        <img th:src="${sp.anhDaiDien}" 
                              onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600';"
                              th:alt="${sp.tenSanPham}">
                     </a>
                     
-                    <span class="tag-discount" th:if="${sp.danhSachChiTiet != null and !sp.danhSachChiTiet.empty and sp.danhSachChiTiet.iterator().next().khuyenMai != null}">
-                        -<span th:text="${sp.danhSachChiTiet.iterator().next().khuyenMai.phanTramGiam}">15</span>%
+                    <span class="tag-discount" th:if="${sp.phanTramGiam != null and sp.phanTramGiam > 0}">
+                        -<span th:text="${sp.phanTramGiam}">15</span>%
+                    </span>
+                    <span class="tag-discount" th:if="${(sp.phanTramGiam == null or sp.phanTramGiam <= 0) and sp.soTienGiam != null}">
+                        -<span th:text="${#numbers.formatDecimal(sp.soTienGiam, 0, 'COMMA', 0, 'POINT')}">20.000</span>đ
                     </span>
                 </div>
 
                 <!-- Thông tin sản phẩm -->
                 <div class="pt-2 d-flex flex-column flex-grow-1">
-                    <div class="tag-brand" th:text="${sp.nhaCungCap != null ? sp.nhaCungCap.tenNhaCungCap : 'LUÔN VUI TƯƠI'}">COOLMATE</div>
+                    <div class="tag-brand" th:text="${sp.tenNhaCungCap}">LUÔN VUI TƯƠI</div>
                     
                     <a th:href="@{'/san-pham/' + ${sp.id}}" class="product-title" th:text="${sp.tenSanPham}">
                         Áo Thun Cotton Basic Luôn Vui Tươi
                     </a>
 
                     <!-- Giá bán -->
-                    <div class="price-box" th:if="${sp.danhSachChiTiet != null and !sp.danhSachChiTiet.empty}">
-                        <span class="price-current" th:text="${#numbers.formatDecimal(sp.danhSachChiTiet.iterator().next().giaBan, 0, 'COMMA', 0, 'POINT') + 'đ'}">169.150đ</span>
+                    <div class="price-box" th:if="${sp.coBienThe and sp.giaBanThapNhat != null}">
+                        <span class="price-current" th:text="${#numbers.formatDecimal(sp.giaBanThapNhat, 0, 'COMMA', 0, 'POINT') + 'đ'}">169.150đ</span>
                         <span class="price-old" 
-                               th:if="${sp.danhSachChiTiet.iterator().next().giaBanBanDau != null and sp.danhSachChiTiet.iterator().next().giaBanBanDau > sp.danhSachChiTiet.iterator().next().giaBan}" 
-                               th:text="${#numbers.formatDecimal(sp.danhSachChiTiet.iterator().next().giaBanBanDau, 0, 'COMMA', 0, 'POINT') + 'đ'}">199.000đ</span>
+                               th:if="${sp.giaGoc != null and sp.giaGoc.compareTo(sp.giaBanThapNhat) > 0}" 
+                               th:text="${#numbers.formatDecimal(sp.giaGoc, 0, 'COMMA', 0, 'POINT') + 'đ'}">199.000đ</span>
                     </div>
-                    <div class="price-box" th:unless="${sp.danhSachChiTiet != null and !sp.danhSachChiTiet.empty}">
-                        <span class="price-current">199.000đ</span>
+                    <div class="price-box" th:unless="${sp.coBienThe and sp.giaBanThapNhat != null}">
+                        <span class="price-current text-muted">Liên hệ</span>
                     </div>
 
-                    <!-- Thuộc tính nhỏ (Chất liệu, Cổ áo) -->
+                    <!-- Thuộc tính nhỏ (Chất liệu, Loại áo) -->
                     <div class="mb-3">
-                        <span class="variant-pill" th:if="${sp.chatLieu != null}" th:text="${sp.chatLieu.tenChatLieu}">Cotton 100%</span>
-                        <span class="variant-pill" th:if="${sp.loaiSanPham != null}" th:text="${sp.loaiSanPham.tenLoaiSanPham}">Áo thun</span>
+                        <span class="variant-pill" th:if="${sp.tenChatLieu != null}" th:text="${sp.tenChatLieu}">Cotton 100%</span>
+                        <span class="variant-pill" th:if="${sp.tenLoaiSanPham != null}" th:text="${sp.tenLoaiSanPham}">Áo thun</span>
                     </div>
 
                     <!-- Nút Thêm vào giỏ / Xem chi tiết -->
@@ -654,30 +652,27 @@
             <div class="col-lg-2 col-md-6 col-6">
                 <h6 class="footer-title">VỀ CHÚNG TÔI</h6>
                 <ul class="footer-links">
-                    <li><a href="#">Giới thiệu Luôn Vui Tươi</a></li>
-                    <li><a href="#">Tuyển dụng</a></li>
-                    <li><a href="#">Tin tức thời trang</a></li>
-                    <li><a href="#">Hệ thống cửa hàng</a></li>
+                    <li><a th:href="@{/gioi-thieu}">Giới thiệu Luôn Vui Tươi</a></li>
+                    <li><a th:href="@{/tuyen-dung}">Tuyển dụng</a></li>
+                    <li><a th:href="@{/tin-tuc}">Tin tức thời trang</a></li>
+                    <li><a th:href="@{/he-thong-cua-hang}">Hệ thống cửa hàng</a></li>
                 </ul>
             </div>
 
             <div class="col-lg-3 col-md-6 col-6">
                 <h6 class="footer-title">CHÍNH SÁCH BÁN HÀNG</h6>
                 <ul class="footer-links">
-                    <li><a href="#">Chính sách đổi trả 15 ngày</a></li>
-                    <li><a href="#">Chính sách bảo hành sản phẩm</a></li>
-                    <li><a href="#">Chính sách vận chuyển & COD</a></li>
-                    <li><a href="#">Hướng dẫn chọn Size áo chuẩn</a></li>
+                    <li><a th:href="@{/chinh-sach-doi-tra}">Chính sách đổi trả 15 ngày</a></li>
+                    <li><a th:href="@{/chinh-sach-bao-hanh}">Chính sách bảo hành sản phẩm</a></li>
+                    <li><a th:href="@{/chinh-sach-van-chuyen}">Chính sách vận chuyển & COD</a></li>
+                    <li><a th:href="@{/huong-dan-chon-size}">Hướng dẫn chọn Size áo chuẩn</a></li>
                 </ul>
             </div>
 
             <div class="col-lg-3 col-md-6">
                 <h6 class="footer-title">KẾT NỐI VỚI CHÚNG TÔI</h6>
-                <p style="color: #aaaaaa;">Đăng ký nhận mã giảm giá 10% cho đơn hàng đầu tiên:</p>
-                <div class="input-group mb-3">
-                    <input type="email" class="form-control" placeholder="Nhập email của bạn..." style="font-size: 13px; border-radius: 4px 0 0 4px;">
-                    <button class="btn btn-danger fw-bold" style="background: var(--primary-red); border-radius: 0 4px 4px 0;">ĐĂNG KÝ</button>
-                </div>
+                <p style="color: #aaaaaa;">Đăng ký tài khoản thành viên để nhận nhiều ưu đãi hấp dẫn:</p>
+                <a th:href="@{/dang-ky}" class="btn btn-danger fw-bold px-4 py-2" style="background: var(--primary-red); border-radius: 6px;">ĐĂNG KÝ</a>
             </div>
         </div>
 

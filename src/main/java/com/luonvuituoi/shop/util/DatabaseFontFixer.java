@@ -4,6 +4,7 @@ import com.luonvuituoi.shop.entity.SanPham;
 import com.luonvuituoi.shop.repository.SanPhamRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,10 +19,15 @@ public class DatabaseFontFixer implements CommandLineRunner {
 
     private final SanPhamRepository sanPhamRepository;
 
+    @Value("${app.font-fixer.enabled:false}")
+    private boolean fontFixerEnabled;
+
     @Override
     @Transactional
     public void run(String... args) {
-        fixProductNames();
+        if (fontFixerEnabled) {
+            fixProductNames();
+        }
     }
 
     @Transactional

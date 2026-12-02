@@ -46,6 +46,7 @@ public class ThuocTinhServiceImpl implements ThuocTinhService {
     @Override
     public void deleteMauSac(Integer id) {
         mauSacRepository.deleteById(id);
+        mauSacRepository.flush();
     }
 
     // Kich Thuoc
@@ -73,6 +74,7 @@ public class ThuocTinhServiceImpl implements ThuocTinhService {
     @Override
     public void deleteKichThuoc(Integer id) {
         kichThuocRepository.deleteById(id);
+        kichThuocRepository.flush();
     }
 
     // Chat Lieu
@@ -100,6 +102,7 @@ public class ThuocTinhServiceImpl implements ThuocTinhService {
     @Override
     public void deleteChatLieu(Integer id) {
         chatLieuRepository.deleteById(id);
+        chatLieuRepository.flush();
     }
 
     // Co Ao
@@ -127,6 +130,7 @@ public class ThuocTinhServiceImpl implements ThuocTinhService {
     @Override
     public void deleteCoAo(Integer id) {
         coAoRepository.deleteById(id);
+        coAoRepository.flush();
     }
 
     // Loai San Pham
@@ -154,6 +158,7 @@ public class ThuocTinhServiceImpl implements ThuocTinhService {
     @Override
     public void deleteLoaiSanPham(Integer id) {
         loaiSanPhamRepository.deleteById(id);
+        loaiSanPhamRepository.flush();
     }
 
     // Nha Cung Cap
@@ -181,5 +186,6 @@ public class ThuocTinhServiceImpl implements ThuocTinhService {
     @Override
     public void deleteNhaCungCap(Integer id) {
         nhaCungCapRepository.deleteById(id);
+        nhaCungCapRepository.flush();
     }
 }

@@ -62,11 +62,12 @@
                                     <img th:src="${a.anhUrl}" 
                                          onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=300';"
                                          class="img-fluid rounded mb-1" style="height: 120px; width: 100%; object-fit: cover;">
-                                    <a th:href="@{'/admin/san-pham/anh/xoa/' + ${a.id} + '?sanPhamId=' + ${sanPham.id}}" 
-                                       onclick="return confirm('Xóa ảnh này?')"
-                                       class="btn btn-sm btn-danger py-0 px-2 small position-absolute top-0 end-0 m-2">
-                                        <i class="bi bi-x-lg"></i>
-                                    </a>
+                                    <form th:action="@{'/admin/san-pham/anh/xoa/' + ${a.id} + '?sanPhamId=' + ${sanPham.id}}" method="post"
+                                          onsubmit="return confirm('Xóa ảnh này?')" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-danger py-0 px-2 small position-absolute top-0 end-0 m-2">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                    </form>
                                 </div>
                             </div>
                             <div th:if="${listAnh == null || listAnh.empty}" class="col-12 text-center text-muted py-4">
@@ -189,11 +190,12 @@
                                                 <i class="bi bi-pencil-square"></i>
                                             </button>
                                             <!-- Nút Xóa biến thể -->
-                                            <a th:href="@{'/admin/san-pham/bien-the/xoa/' + ${bt.id} + '?sanPhamId=' + ${sanPham.id}}" 
-                                               onclick="return confirm('Bạn có chắc chắn muốn xóa biến thể này?')"
-                                               class="btn btn-sm btn-outline-danger" title="Xóa biến thể">
-                                                <i class="bi bi-trash3"></i>
-                                            </a>
+                                            <form th:action="@{'/admin/san-pham/bien-the/xoa/' + ${bt.id} + '?sanPhamId=' + ${sanPham.id}}" method="post"
+                                                  onsubmit="return confirm('Bạn có chắc chắn muốn xóa biến thể này?')" class="d-inline">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa biến thể">
+                                                    <i class="bi bi-trash3"></i>
+                                                </button>
+                                            </form>
                                         </td>
                                     </tr>
                                     <tr th:if="${listBienThe == null || listBienThe.empty}">

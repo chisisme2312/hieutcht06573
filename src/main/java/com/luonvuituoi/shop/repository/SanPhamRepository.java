@@ -19,6 +19,25 @@ public interface SanPhamRepository extends JpaRepository<SanPham, Integer> {
     List<SanPham> findByTrangThaiTrue();
     Page<SanPham> findByTrangThaiTrue(Pageable pageable);
 
+    @Query("SELECT sp FROM SanPham sp " +
+           "LEFT JOIN FETCH sp.nhaCungCap " +
+           "LEFT JOIN FETCH sp.chatLieu " +
+           "LEFT JOIN FETCH sp.loaiSanPham " +
+           "WHERE sp.trangThai = true " +
+           "ORDER BY sp.id DESC")
+    List<SanPham> findAllActiveBaseWithMeta();
+
+    @Query("SELECT DISTINCT sp FROM SanPham sp " +
+           "LEFT JOIN FETCH sp.danhSachAnh " +
+           "WHERE sp.trangThai = true")
+    List<SanPham> findAllActiveWithImages();
+
+    @Query("SELECT DISTINCT sp FROM SanPham sp " +
+           "LEFT JOIN FETCH sp.danhSachChiTiet ct " +
+           "LEFT JOIN FETCH ct.khuyenMai " +
+           "WHERE sp.trangThai = true")
+    List<SanPham> findAllActiveWithVariantsAndPromo();
+
     @Query("SELECT DISTINCT sp FROM SanPham sp " +
            "LEFT JOIN FETCH sp.danhSachAnh " +
            "LEFT JOIN FETCH sp.danhSachChiTiet ct " +

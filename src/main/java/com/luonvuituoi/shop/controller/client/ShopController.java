@@ -52,7 +52,7 @@ public class ShopController {
             switch (mucGia) {
                 case "duoi-200k" -> {
                     minGia = BigDecimal.ZERO;
-                    maxGia = BigDecimal.valueOf(200000);
+                    maxGia = BigDecimal.valueOf(199999);
                 }
                 case "200k-350k" -> {
                     minGia = BigDecimal.valueOf(200000);

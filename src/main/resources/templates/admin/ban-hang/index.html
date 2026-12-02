@@ -174,30 +174,38 @@
 
                                             <td class="fw-semibold" th:text="${#numbers.formatDecimal(dong.donGia, 0, 'COMMA', 0, 'POINT')} + ' đ'"></td>
 
-                                            <!-- CẬP NHẬT SỐ LƯỢNG -->
+                                            <!-- CẬP NHẬT SỐ LƯỢNG (TỰ ĐỘNG LƯU & CỘNG TIỀN) -->
                                             <td>
                                                 <form th:action="@{/admin/ban-hang/{id}/cap-nhat-so-luong(id=${hoaDonDangChon.id})}"
                                                       method="post"
-                                                      class="d-flex gap-1 align-items-center">
+                                                      class="d-inline-flex align-items-center justify-content-center">
 
                                                     <input type="hidden"
                                                            name="chiTietId"
                                                            th:value="${dong.id}">
 
-                                                    <input type="number"
-                                                           name="soLuong"
-                                                           min="1"
-                                                           th:max="${dong.sanPhamChiTiet.soLuongTon}"
-                                                           th:value="${dong.soLuong}"
-                                                           class="form-control form-control-sm text-center fw-bold"
-                                                           style="width: 70px"
-                                                           onchange="if(parseInt(this.value) > parseInt(this.max)){ alert('Số lượng vượt quá tồn kho hiện tại (tối đa ' + this.max + ' cái)!'); this.value = this.max; } if(parseInt(this.value) < 1 || isNaN(parseInt(this.value))){ this.value = 1; }">
-
-                                                    <button type="submit"
-                                                            class="btn btn-warning btn-sm"
-                                                            title="Cập nhật số lượng">
-                                                        Lưu
-                                                    </button>
+                                                    <div class="input-group input-group-sm" style="width: 118px;">
+                                                        <button type="button"
+                                                                class="btn btn-outline-secondary fw-bold px-2"
+                                                                title="Giảm số lượng"
+                                                                onclick="const inp = this.nextElementSibling; const cur = parseInt(inp.value) || 1; if (cur > 1) { inp.value = cur - 1; inp.form.submit(); }">
+                                                            −
+                                                        </button>
+                                                        <input type="number"
+                                                               name="soLuong"
+                                                               min="1"
+                                                               th:max="${dong.sanPhamChiTiet.soLuongTon}"
+                                                               th:value="${dong.soLuong}"
+                                                               th:data-prev="${dong.soLuong}"
+                                                               class="form-control text-center fw-bold px-1"
+                                                               onchange="let v = parseInt(this.value); const max = parseInt(this.max) || 9999; const prev = parseInt(this.dataset.prev) || 1; if (isNaN(v) || v < 1) { v = 1; } if (v > max) { alert('Số lượng vượt quá tồn kho hiện tại (tối đa ' + max + ' cái)!'); v = max; } this.value = v; if (v !== prev) { this.disabled = false; this.form.submit(); }">
+                                                        <button type="button"
+                                                                class="btn btn-outline-secondary fw-bold px-2"
+                                                                title="Tăng số lượng"
+                                                                onclick="const inp = this.previousElementSibling; const cur = parseInt(inp.value) || 1; const max = parseInt(inp.max) || 9999; if (cur < max) { inp.value = cur + 1; inp.form.submit(); } else { alert('Số lượng vượt quá tồn kho hiện tại (tối đa ' + max + ' cái)!'); }">
+                                                            +
+                                                        </button>
+                                                    </div>
                                                 </form>
                                             </td>
 

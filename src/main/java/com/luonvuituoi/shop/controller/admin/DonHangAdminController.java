@@ -73,8 +73,13 @@ public class DonHangAdminController {
             HoaDon hd = hdOpt.get();
             String trangThaiCu = hd.getTrangThai();
 
+            if ("Đã hủy".equalsIgnoreCase(trangThaiCu)) {
+                ra.addFlashAttribute("error", "Đơn hàng [" + hd.getMaHoaDon() + "] đã bị hủy, không thể xác nhận hoặc giao hàng!");
+                return "redirect:/admin/qldhdh";
+            }
+
             // Nếu chuyển sang Đã hủy: Hoàn lại số lượng tồn kho tự động
-            if ("Đã hủy".equalsIgnoreCase(trangThaiMoi) && !"Đã hủy".equalsIgnoreCase(trangThaiCu)) {
+            if ("Đã hủy".equalsIgnoreCase(trangThaiMoi)) {
                 List<HoaDonChiTiet> items = hoaDonChiTietRepository.findByHoaDonId(hd.getId());
                 for (HoaDonChiTiet item : items) {
                     if (item.getSanPhamChiTiet() != null) {
@@ -82,6 +87,12 @@ public class DonHangAdminController {
                         sanPhamChiTietRepository.capNhatConHang(item.getSanPhamChiTiet().getId());
                     }
                 }
+                if (hd.getLyDoHuy() == null || hd.getLyDoHuy().isBlank()) {
+                    hd.setLyDoHuy("Quản trị viên hủy đơn");
+                }
+                hd.setNgayHuy(java.time.LocalDateTime.now());
+                hd.setNguoiHuy("ADMIN");
+                hd.setCanHoanTien(Boolean.TRUE.equals(hd.getPhuongThucThanhToan()));
             }
 
             hd.setTrangThai(trangThaiMoi);
@@ -91,7 +102,7 @@ public class DonHangAdminController {
         return "redirect:/admin/qldhdh";
     }
 
-    @GetMapping("/admin/don-hang/huy/{id}")
+    @PostMapping("/admin/don-hang/huy/{id}")
     @Transactional
     public String huy(@PathVariable Integer id, RedirectAttributes ra) {
         var hdOpt = hoaDonRepository.findById(id);

@@ -186,13 +186,14 @@
                                 </td>
                                 <td class="text-center">
                                     <!-- Nút đổi trạng thái nhanh 1-click -->
-                                    <a th:href="@{'/admin/san-pham/doi-trang-thai/' + ${sp.id}}" 
-                                       class="badge text-decoration-none py-2 px-2"
-                                       th:classappend="${sp.trangThai == true ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-secondary-subtle text-secondary border border-secondary-subtle'}"
-                                       th:title="${sp.trangThai == true ? 'Bấm để chuyển sang Ngừng kinh doanh' : 'Bấm để chuyển sang Đang kinh doanh'}">
-                                        <i class="bi me-1" th:classappend="${sp.trangThai == true ? 'bi-check-circle-fill' : 'bi-slash-circle'}"></i>
-                                        <span th:text="${sp.trangThai == true ? 'Đang kinh doanh' : 'Ngừng kinh doanh'}"></span>
-                                    </a>
+                                    <form th:action="@{'/admin/san-pham/doi-trang-thai/' + ${sp.id}}" method="post" class="d-inline">
+                                        <button type="submit" class="badge border-0 py-2 px-2"
+                                                th:classappend="${sp.trangThai == true ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-secondary-subtle text-secondary border border-secondary-subtle'}"
+                                                th:title="${sp.trangThai == true ? 'Bấm để chuyển sang Ngừng kinh doanh' : 'Bấm để chuyển sang Đang kinh doanh'}">
+                                            <i class="bi me-1" th:classappend="${sp.trangThai == true ? 'bi-check-circle-fill' : 'bi-slash-circle'}"></i>
+                                            <span th:text="${sp.trangThai == true ? 'Đang kinh doanh' : 'Ngừng kinh doanh'}"></span>
+                                        </button>
+                                    </form>
                                 </td>
                                 <td class="text-center">
                                     <!-- Nút quản lý Biến thể chi tiết & Thư viện ảnh -->
@@ -204,11 +205,12 @@
                                         <i class="bi bi-pencil-square"></i>
                                     </a>
                                     <!-- Nút Xóa -->
-                                    <a th:href="@{'/admin/san-pham/xoa/' + ${sp.id}}" 
-                                       onclick="return confirm('Bạn có chắc chắn muốn xóa mẫu áo này?')"
-                                       class="btn btn-sm btn-outline-danger" title="Xóa">
-                                        <i class="bi bi-trash3"></i>
-                                    </a>
+                                    <form th:action="@{'/admin/san-pham/xoa/' + ${sp.id}}" method="post" class="d-inline"
+                                          onsubmit="return confirm('Bạn có chắc chắn muốn xóa mẫu áo này?')">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa">
+                                            <i class="bi bi-trash3"></i>
+                                        </button>
+                                    </form>
                                 </td>
                             </tr>
                         </tbody>

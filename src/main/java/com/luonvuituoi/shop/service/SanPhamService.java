@@ -1,5 +1,6 @@
 package com.luonvuituoi.shop.service;
 
+import com.luonvuituoi.shop.dto.ProductCardDto;
 import com.luonvuituoi.shop.entity.SanPham;
 import org.springframework.data.domain.Page;
 
@@ -10,6 +11,7 @@ import java.util.Optional;
 public interface SanPhamService {
     List<SanPham> getAll();
     List<SanPham> getActiveWithDetails();
+    List<ProductCardDto> getHomeProductCards();
     Optional<SanPham> getById(Integer id);
     Optional<SanPham> getByIdWithDetails(Integer id);
     SanPham save(SanPham sanPham);

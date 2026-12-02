@@ -9,4 +9,5 @@ import java.util.List;
 @Repository
 public interface AnhRepository extends JpaRepository<Anh, Integer> {
     List<Anh> findBySanPhamId(Integer sanPhamId);
+    List<Anh> findBySanPhamIdInOrderByIdAsc(List<Integer> sanPhamIds);
 }

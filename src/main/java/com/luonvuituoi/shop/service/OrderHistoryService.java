@@ -1,0 +1,218 @@
+package com.luonvuituoi.shop.service;
+
+import com.luonvuituoi.shop.dto.OrderHistoryDto;
+import com.luonvuituoi.shop.entity.Anh;
+import com.luonvuituoi.shop.entity.GiamGia;
+import com.luonvuituoi.shop.entity.HoaDon;
+import com.luonvuituoi.shop.entity.HoaDonChiTiet;
+import com.luonvuituoi.shop.repository.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class OrderHistoryService {
+
+    private static final String DEFAULT_IMG = "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=300";
+
+    private final HoaDonRepository hoaDonRepository;
+    private final HoaDonChiTietRepository hoaDonChiTietRepository;
+    private final AnhRepository anhRepository;
+    private final SanPhamChiTietRepository sanPhamChiTietRepository;
+    private final GiamGiaRepository giamGiaRepository;
+
+    public String mapTabKeyToDbStatus(String tabKey) {
+        if (tabKey == null || tabKey.isBlank() || "tat-ca".equalsIgnoreCase(tabKey.trim())) {
+            return null;
+        }
+        return switch (tabKey.trim().toLowerCase(Locale.ROOT)) {
+            case "cho-xac-nhan" -> "Chờ xác nhận";
+            case "dang-giao", "dang-giao-hang" -> "Đang giao hàng";
+            case "da-hoan-thanh" -> "Đã hoàn thành";
+            case "da-huy" -> "Đã hủy";
+            default -> null;
+        };
+    }
+
+    public Map<String, Long> getStatusCountsForCustomer(Integer khachHangId) {
+        Map<String, Long> counts = new LinkedHashMap<>();
+        counts.put("tat-ca", 0L);
+        counts.put("cho-xac-nhan", 0L);
+        counts.put("dang-giao", 0L);
+        counts.put("da-hoan-thanh", 0L);
+        counts.put("da-huy", 0L);
+
+        long total = 0L;
+        List<Object[]> rows = hoaDonRepository.countByTrangThaiForKhachHang(khachHangId);
+        for (Object[] row : rows) {
+            String status = row[0] != null ? row[0].toString() : "";
+            long count = row[1] instanceof Number ? ((Number) row[1]).longValue() : 0L;
+            total += count;
+            if ("Chờ xác nhận".equalsIgnoreCase(status)) {
+                counts.put("cho-xac-nhan", counts.get("cho-xac-nhan") + count);
+            } else if ("Đang giao hàng".equalsIgnoreCase(status)) {
+                counts.put("dang-giao", counts.get("dang-giao") + count);
+            } else if ("Đã hoàn thành".equalsIgnoreCase(status)) {
+                counts.put("da-hoan-thanh", counts.get("da-hoan-thanh") + count);
+            } else if ("Đã hủy".equalsIgnoreCase(status)) {
+                counts.put("da-huy", counts.get("da-huy") + count);
+            }
+        }
+        counts.put("tat-ca", total);
+        return counts;
+    }
+
+    /**
+     * Tải lịch sử đơn hàng theo trang + tab trạng thái bằng batch query (không N+1, không tích Descartes).
+     */
+    @Transactional(readOnly = true)
+    public Page<OrderHistoryDto> getCustomerOrderHistory(Integer khachHangId, String tabKey, int page, int size) {
+        Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, size));
+        String dbStatus = mapTabKeyToDbStatus(tabKey);
+
+        Page<HoaDon> hdPage = (dbStatus == null)
+                ? hoaDonRepository.findByKhachHangIdOrderByNgayTaoDesc(khachHangId, pageable)
+                : hoaDonRepository.findByKhachHangIdAndTrangThaiOrderByNgayTaoDesc(khachHangId, dbStatus, pageable);
+
+        List<HoaDon> orders = hdPage.getContent();
+        if (orders.isEmpty()) {
+            return new PageImpl<>(List.of(), pageable, hdPage.getTotalElements());
+        }
+
+        List<Integer> orderIds = orders.stream().map(HoaDon::getId).toList();
+        List<HoaDonChiTiet> allItems = hoaDonChiTietRepository.findByHoaDonIdInWithDetails(orderIds);
+
+        Set<Integer> productIds = allItems.stream()
+                .map(ct -> ct.getSanPhamChiTiet() != null && ct.getSanPhamChiTiet().getSanPham() != null
+                        ? ct.getSanPhamChiTiet().getSanPham().getId() : null)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Map<Integer, String> firstImageByProductId = new HashMap<>();
+        if (!productIds.isEmpty()) {
+            List<Anh> images = anhRepository.findBySanPhamIdInOrderByIdAsc(new ArrayList<>(productIds));
+            for (Anh a : images) {
+                if (a.getSanPham() != null && a.getAnhUrl() != null && !a.getAnhUrl().isBlank()) {
+                    firstImageByProductId.putIfAbsent(a.getSanPham().getId(), a.getAnhUrl());
+                }
+            }
+        }
+
+        Map<Integer, List<OrderHistoryDto.OrderItemDto>> itemsByOrderId = new HashMap<>();
+        for (HoaDonChiTiet ct : allItems) {
+            if (ct.getHoaDon() == null) continue;
+            var spct = ct.getSanPhamChiTiet();
+            var sp = spct != null ? spct.getSanPham() : null;
+            Integer spId = sp != null ? sp.getId() : null;
+            String img = spId != null ? firstImageByProductId.getOrDefault(spId, DEFAULT_IMG) : DEFAULT_IMG;
+
+            OrderHistoryDto.OrderItemDto itemDto = OrderHistoryDto.OrderItemDto.builder()
+                    .sanPhamId(spId)
+                    .tenSanPham(sp != null ? sp.getTenSanPham() : "Sản phẩm")
+                    .anhUrl(img)
+                    .tenMauSac(spct != null && spct.getMauSac() != null ? spct.getMauSac().getTenMauSac() : "-")
+                    .tenKichThuoc(spct != null && spct.getKichThuoc() != null ? spct.getKichThuoc().getTenKichThuoc() : "-")
+                    .soLuong(ct.getSoLuong() != null ? ct.getSoLuong() : 0)
+                    .donGia(ct.getDonGia() != null ? ct.getDonGia() : BigDecimal.ZERO)
+                    .thanhTien(ct.getThanhTien())
+                    .build();
+
+            itemsByOrderId.computeIfAbsent(ct.getHoaDon().getId(), k -> new ArrayList<>()).add(itemDto);
+        }
+
+        List<OrderHistoryDto> dtoList = new ArrayList<>(orders.size());
+        for (HoaDon hd : orders) {
+            BigDecimal truocGiam = hd.getTienTruocGiam() != null ? hd.getTienTruocGiam() : BigDecimal.ZERO;
+            BigDecimal ship = hd.getPhiGiaoHang() != null ? hd.getPhiGiaoHang() : BigDecimal.ZERO;
+            BigDecimal tong = hd.getTongTien() != null ? hd.getTongTien() : BigDecimal.ZERO;
+            BigDecimal giam = truocGiam.add(ship).subtract(tong).max(BigDecimal.ZERO);
+
+            dtoList.add(OrderHistoryDto.builder()
+                    .id(hd.getId())
+                    .maHoaDon(hd.getMaHoaDon())
+                    .ngayTao(hd.getNgayTao())
+                    .trangThai(hd.getTrangThai())
+                    .diaChiGiaoHang(DiaChiService.normalizeAddressString(hd.getDiaChiGiaoHang()))
+                    .tienTruocGiam(truocGiam)
+                    .phiGiaoHang(ship)
+                    .tienGiam(giam)
+                    .tongTien(tong)
+                    .phuongThucThanhToan(hd.getPhuongThucThanhToan())
+                    .lyDoHuy(hd.getLyDoHuy())
+                    .ngayHuy(hd.getNgayHuy())
+                    .nguoiHuy(hd.getNguoiHuy())
+                    .canHoanTien(hd.getCanHoanTien())
+                    .coTheHuy("Chờ xác nhận".equalsIgnoreCase(hd.getTrangThai()))
+                    .items(itemsByOrderId.getOrDefault(hd.getId(), List.of()))
+                    .build());
+        }
+
+        return new PageImpl<>(dtoList, pageable, hdPage.getTotalElements());
+    }
+
+    /**
+     * Khách hàng tự hủy đơn ở trạng thái "Chờ xác nhận" trong 1 transaction.
+     * Cập nhật có điều kiện để chống đồng thời (bấm 2 lần hoặc admin vừa duyệt).
+     */
+    @Transactional
+    public HoaDon cancelCustomerOrder(Integer orderId, Integer khachHangId, String nguoiHuyName, String lyDo) {
+        if (lyDo == null || lyDo.trim().isEmpty()) {
+            throw new IllegalArgumentException("Vui lòng chọn hoặc nhập lý do hủy đơn!");
+        }
+        String cleanReason = lyDo.trim();
+        if (cleanReason.length() > 300) {
+            throw new IllegalArgumentException("Lý do hủy đơn không được vượt quá 300 ký tự!");
+        }
+
+        HoaDon hd = hoaDonRepository.findById(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng!"));
+
+        if (hd.getKhachHang() == null || !hd.getKhachHang().getId().equals(khachHangId)) {
+            throw new SecurityException("Bạn không có quyền hủy đơn hàng của người khác!");
+        }
+
+        if (!"Chờ xác nhận".equalsIgnoreCase(hd.getTrangThai())) {
+            throw new IllegalStateException("Chỉ có thể hủy đơn hàng đang ở trạng thái 'Chờ xác nhận'!");
+        }
+
+        boolean needsRefund = Boolean.TRUE.equals(hd.getPhuongThucThanhToan()); // true = BANKING
+        int updated = hoaDonRepository.cancelOrderIfPending(
+                orderId, khachHangId, "Đã hủy", "Chờ xác nhận", cleanReason, LocalDateTime.now(), nguoiHuyName, needsRefund
+        );
+
+        if (updated == 0) {
+            throw new IllegalStateException("Đơn hàng đã thay đổi trạng thái hoặc đã được hủy trước đó!");
+        }
+
+        // Hoàn lại tồn kho từng biến thể
+        List<HoaDonChiTiet> items = hoaDonChiTietRepository.findByHoaDonId(orderId);
+        for (HoaDonChiTiet item : items) {
+            if (item.getSanPhamChiTiet() != null && item.getSoLuong() != null && item.getSoLuong() > 0) {
+                Integer spctId = item.getSanPhamChiTiet().getId();
+                sanPhamChiTietRepository.hoanTonKhoAtomic(spctId, item.getSoLuong());
+                sanPhamChiTietRepository.capNhatConHang(spctId);
+            }
+        }
+
+        // Hoàn lại lượt dùng voucher (nếu đơn có áp dụng voucher)
+        if (hd.getGiamGia() != null) {
+            GiamGia gg = giamGiaRepository.findById(hd.getGiamGia().getId()).orElse(null);
+            if (gg != null && gg.getSoLuong() != null) {
+                gg.setSoLuong(gg.getSoLuong() + 1);
+                giamGiaRepository.save(gg);
+            }
+        }
+
+        return hoaDonRepository.findById(orderId).orElse(hd);
+    }
+}

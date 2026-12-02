@@ -86,7 +86,7 @@ public class SanPhamAdminController {
     }
 
     // 1.1 Bật / Tắt trạng thái kinh doanh nhanh
-    @GetMapping("/doi-trang-thai/{id}")
+    @PostMapping("/doi-trang-thai/{id}")
     public String doiTrangThai(@PathVariable("id") Integer id, RedirectAttributes ra) {
         var spOpt = sanPhamService.getById(id);
         if (spOpt.isPresent()) {
@@ -283,6 +283,17 @@ public class SanPhamAdminController {
                              @RequestParam(value = "customVariantSoLuongTon", required = false) List<Integer> customVariantSoLuongTons,
                              RedirectAttributes ra) {
         try {
+            if (sanPham.getMaSanPham() == null || sanPham.getMaSanPham().trim().isEmpty()) {
+                ra.addFlashAttribute("loi", "Mã sản phẩm không được để trống!");
+                return "redirect:/admin/san-pham";
+            }
+            if (sanPham.getTenSanPham() == null || sanPham.getTenSanPham().trim().isEmpty()) {
+                ra.addFlashAttribute("loi", "Tên sản phẩm không được để trống!");
+                return "redirect:/admin/san-pham";
+            }
+            sanPham.setMaSanPham(sanPham.getMaSanPham().trim());
+            sanPham.setTenSanPham(sanPham.getTenSanPham().trim());
+
             // Đảm bảo coAo luôn có giá trị hợp lệ để không bị lỗi NOT NULL trong CSDL
             if (sanPham.getCoAo() == null || sanPham.getCoAo().getId() == null) {
                 var listCoAo = thuocTinhService.getAllCoAo();
@@ -297,6 +308,14 @@ public class SanPhamAdminController {
                 if (!clean.isEmpty()) {
                     giaBan = new BigDecimal(clean);
                 }
+            }
+            if (giaBan.compareTo(BigDecimal.ZERO) < 0) {
+                ra.addFlashAttribute("loi", "Giá bán không được nhỏ hơn 0!");
+                return "redirect:/admin/san-pham";
+            }
+            if (soLuongTon != null && soLuongTon < 0) {
+                ra.addFlashAttribute("loi", "Số lượng tồn không được nhỏ hơn 0!");
+                return "redirect:/admin/san-pham";
             }
             BigDecimal giaBanBanDau = giaBan;
             if (giaBanBanDauStr != null && !giaBanBanDauStr.trim().isEmpty()) {
@@ -365,7 +384,7 @@ public class SanPhamAdminController {
     }
 
     // 5. Ngừng kinh doanh / Xóa mềm mẫu áo
-    @GetMapping("/xoa/{id}")
+    @PostMapping("/xoa/{id}")
     public String xoaSanPham(@PathVariable("id") Integer id, RedirectAttributes ra) {
         try {
             sanPhamService.delete(id);
@@ -417,6 +436,14 @@ public class SanPhamAdminController {
                 }
 
                 int tonKho = chiTiet.getSoLuongTon() != null ? chiTiet.getSoLuongTon() : 10;
+                if (tonKho < 0) {
+                    ra.addFlashAttribute("loi", "Số lượng tồn không được âm!");
+                    return "redirect:/admin/san-pham/bien-the/" + sanPhamId;
+                }
+                if (chiTiet.getGiaBan() != null && chiTiet.getGiaBan().compareTo(BigDecimal.ZERO) < 0) {
+                    ra.addFlashAttribute("loi", "Giá bán không được âm!");
+                    return "redirect:/admin/san-pham/bien-the/" + sanPhamId;
+                }
                 chiTiet.setSoLuongTon(tonKho);
 
                 // Logic hết hàng số lượng = 0 auto ngừng hoạt động, hoặc cha ngừng kinh doanh thì con cũng ngừng
@@ -466,6 +493,14 @@ public class SanPhamAdminController {
                 if (!clean.isEmpty()) {
                     giaBan = new BigDecimal(clean);
                 }
+            }
+            if (giaBan.compareTo(BigDecimal.ZERO) < 0) {
+                ra.addFlashAttribute("loi", "Giá bán không được âm!");
+                return "redirect:/admin/san-pham/bien-the/" + sanPhamId;
+            }
+            if (soLuongTon != null && soLuongTon < 0) {
+                ra.addFlashAttribute("loi", "Số lượng tồn không được âm!");
+                return "redirect:/admin/san-pham/bien-the/" + sanPhamId;
             }
 
             BigDecimal giaBanBanDau = giaBan;
@@ -536,7 +571,7 @@ public class SanPhamAdminController {
     }
 
     // 8. Xóa Biến Thể Chi Tiết
-    @GetMapping("/bien-the/xoa/{id}")
+    @PostMapping("/bien-the/xoa/{id}")
     public String xoaBienThe(@PathVariable("id") Integer id,
                              @RequestParam("sanPhamId") Integer sanPhamId,
                              RedirectAttributes ra) {
@@ -555,11 +590,20 @@ public class SanPhamAdminController {
                           @RequestParam("anhUrl") String anhUrl,
                           RedirectAttributes ra) {
         try {
+            if (anhUrl == null || anhUrl.trim().isEmpty()) {
+                ra.addFlashAttribute("loi", "URL ảnh không được để trống!");
+                return "redirect:/admin/san-pham/bien-the/" + sanPhamId;
+            }
+            String cleanUrl = anhUrl.trim();
+            if (!(cleanUrl.startsWith("http://") || cleanUrl.startsWith("https://") || cleanUrl.startsWith("/"))) {
+                ra.addFlashAttribute("loi", "URL ảnh không hợp lệ (chỉ chấp nhận http://, https:// hoặc đường dẫn nội bộ)!");
+                return "redirect:/admin/san-pham/bien-the/" + sanPhamId;
+            }
             var spOpt = sanPhamService.getById(sanPhamId);
-            if (spOpt.isPresent() && anhUrl != null && !anhUrl.trim().isEmpty()) {
+            if (spOpt.isPresent()) {
                 Anh anh = Anh.builder()
                         .sanPham(spOpt.get())
-                        .anhUrl(anhUrl.trim())
+                        .anhUrl(cleanUrl)
                         .trangThai(true)
                         .build();
                 sanPhamChiTietService.saveAnh(anh);
@@ -572,7 +616,7 @@ public class SanPhamAdminController {
     }
 
     // 10. Xóa ảnh
-    @GetMapping("/anh/xoa/{id}")
+    @PostMapping("/anh/xoa/{id}")
     public String xoaAnh(@PathVariable("id") Integer id,
                          @RequestParam("sanPhamId") Integer sanPhamId,
                          RedirectAttributes ra) {

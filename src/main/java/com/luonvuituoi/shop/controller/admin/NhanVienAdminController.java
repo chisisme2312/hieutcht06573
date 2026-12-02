@@ -7,6 +7,7 @@ import com.luonvuituoi.shop.repository.VaiTroRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
@@ -25,6 +26,7 @@ public class NhanVienAdminController {
 
     private final NhanVienRepository nhanVienRepository;
     private final VaiTroRepository vaiTroRepository;
+    private final PasswordEncoder passwordEncoder;
 
     // 1. Danh sách nhân viên
     @GetMapping
@@ -120,7 +122,7 @@ public class NhanVienAdminController {
             }
 
             if (matKhau != null && !matKhau.isBlank()) {
-                nv.setMatKhau(matKhau.trim());
+                nv.setMatKhau(passwordEncoder.encode(matKhau.trim()));
             }
         } else {
             // Check trùng mã hoặc username
@@ -138,7 +140,7 @@ public class NhanVienAdminController {
             }
 
             nv = new NhanVien();
-            nv.setMatKhau(matKhau.trim());
+            nv.setMatKhau(passwordEncoder.encode(matKhau.trim()));
             nv.setNgayTao(LocalDateTime.now());
         }
 

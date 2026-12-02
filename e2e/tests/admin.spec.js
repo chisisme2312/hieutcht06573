@@ -90,8 +90,8 @@ test.describe('5. Kiểm thử Phân quyền & Quản trị Admin', () => {
     // 4. Xóa sản phẩm test để giữ sạch DB
     page.on('dialog', async dialog => await dialog.accept());
     const updatedRow = page.locator('tr', { hasText: code });
-    const deleteLink = updatedRow.locator('a[href*="/admin/san-pham/xoa/"]');
-    await deleteLink.click();
+    const deleteBtn = updatedRow.locator('form[action*="/admin/san-pham/xoa/"] button');
+    await deleteBtn.click();
     await page.waitForTimeout(500);
   });
 });

@@ -10,7 +10,7 @@
 
         <!-- Main Content -->
         <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
-            <div th:replace="~{admin/layout :: admin_topbar(${isEdit ? 'Chỉnh Sửa Mã Giảm Giá' : 'Thêm Mới Mã Giảm Giá'})"></div>
+            <div th:replace="~{admin/layout :: admin_topbar(${isEdit ? 'Chỉnh Sửa Mã Giảm Giá' : 'Thêm Mới Mã Giảm Giá'})}"></div>
 
             <div class="d-flex flex-wrap justify-content-between align-items-center pb-3 mb-4 border-bottom">
                 <div>
@@ -79,11 +79,11 @@
 
                         <div class="col-md-6">
                             <label class="form-label small fw-bold">Thời Gian Bắt Đầu <span class="text-danger">*</span></label>
-                            <input type="datetime-local" class="form-control" name="ngayBatDau" th:value="${giamGia.ngayBatDau}" required>
+                            <input type="datetime-local" class="form-control" name="ngayBatDau" th:value="${giamGia.ngayBatDau != null ? #temporals.format(giamGia.ngayBatDau, 'yyyy-MM-dd''T''HH:mm') : ''}" required>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-bold">Thời Gian Kết Thúc <span class="text-danger">*</span></label>
-                            <input type="datetime-local" class="form-control" name="ngayKetThuc" th:value="${giamGia.ngayKetThuc}" required>
+                            <input type="datetime-local" class="form-control" name="ngayKetThuc" th:value="${giamGia.ngayKetThuc != null ? #temporals.format(giamGia.ngayKetThuc, 'yyyy-MM-dd''T''HH:mm') : ''}" required>
                         </div>
 
                         <div class="col-12">

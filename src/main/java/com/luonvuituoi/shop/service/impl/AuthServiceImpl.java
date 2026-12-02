@@ -8,6 +8,7 @@ import com.luonvuituoi.shop.repository.NhanVienRepository;
 import com.luonvuituoi.shop.service.AuthService;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
@@ -20,6 +21,19 @@ public class AuthServiceImpl implements AuthService {
 
     private final NhanVienRepository nhanVienRepository;
     private final KhachHangRepository khachHangRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    private boolean isBcryptHash(String val) {
+        return val != null && (val.startsWith("$2a$") || val.startsWith("$2b$") || val.startsWith("$2y$"));
+    }
+
+    private boolean matchesPassword(String rawPassword, String storedPassword) {
+        if (storedPassword == null) return false;
+        if (isBcryptHash(storedPassword)) {
+            return passwordEncoder.matches(rawPassword, storedPassword);
+        }
+        return rawPassword.equals(storedPassword);
+    }
 
     @Override
     public AuthUser login(String usernameOrAccount, String password) {
@@ -49,8 +63,13 @@ public class AuthServiceImpl implements AuthService {
             if (Boolean.FALSE.equals(nv.getTrangThai())) {
                 throw new IllegalArgumentException("Tài khoản nhân viên này đang bị tạm khóa!");
             }
-            if (!pass.equals(nv.getMatKhau())) {
+            if (!matchesPassword(pass, nv.getMatKhau())) {
                 throw new IllegalArgumentException("Mật khẩu không chính xác! Vui lòng kiểm tra lại.");
+            }
+            // Nâng cấp tự động mật khẩu cũ sang BCrypt
+            if (!isBcryptHash(nv.getMatKhau())) {
+                nv.setMatKhau(passwordEncoder.encode(pass));
+                nhanVienRepository.save(nv);
             }
 
             String roleName = (nv.getVaiTro() != null && nv.getVaiTro().getTenVaiTro() != null)
@@ -90,8 +109,13 @@ public class AuthServiceImpl implements AuthService {
             if (Boolean.FALSE.equals(kh.getTrangThai())) {
                 throw new IllegalArgumentException("Tài khoản khách hàng này đang bị khóa!");
             }
-            if (!pass.equals(kh.getMatKhau())) {
+            if (!matchesPassword(pass, kh.getMatKhau())) {
                 throw new IllegalArgumentException("Mật khẩu không chính xác! Vui lòng kiểm tra lại.");
+            }
+            // Nâng cấp tự động mật khẩu cũ sang BCrypt
+            if (!isBcryptHash(kh.getMatKhau())) {
+                kh.setMatKhau(passwordEncoder.encode(pass));
+                khachHangRepository.save(kh);
             }
 
             return AuthUser.builder()
