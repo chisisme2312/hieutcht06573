@@ -35,3 +35,6 @@ build/
 ### Logs & Temp ###
 *.log
 *.tmp
+
+### Uploaded files ###
+uploads/

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yêu Cầu Trả Hàng / Hoàn Tiền - LUÔN VUI TƯƠI SHOP</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+</head>
+<body class="bg-light">
+<div class="container py-5" style="max-width: 760px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1">Yêu Cầu Trả Hàng / Hoàn Tiền</h3>
+            <p class="text-muted small mb-0">
+                Đơn hàng: <strong class="text-danger" th:text="'#' + ${hoaDon.maHoaDon}">#ONL</strong>
+                • Tổng tiền: <strong th:text="${#numbers.formatDecimal(hoaDon.tongTien, 0, 'COMMA', 0, 'POINT') + 'đ'}"></strong>
+            </p>
+        </div>
+        <a href="/don-hang-cua-toi" class="btn btn-outline-secondary btn-sm fw-semibold">Quay lại</a>
+    </div>
+
+    <div th:if="${thongBaoLoi}" class="alert alert-danger alert-dismissible fade show">
+        <span th:text="${thongBaoLoi}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div class="card border-0 shadow-sm p-4">
+        <form th:action="@{/tra-hang/gui}" method="post" enctype="multipart/form-data" id="formTraHang">
+            <input type="hidden" name="orderId" th:value="${hoaDon.id}">
+
+            <div class="mb-4">
+                <label class="form-label fw-bold">1. Chọn lý do yêu cầu <span class="text-danger">*</span></label>
+                <div class="vstack gap-2">
+                    <label class="border rounded p-3 d-flex align-items-center gap-2 cursor-pointer">
+                        <input class="form-check-input mt-0" type="radio" name="lyDo" value="HANG_LOI" required>
+                        <span><strong>Hàng bị lỗi / hư hỏng / bẩn</strong> <small class="text-muted">(Bắt buộc mô tả &amp; ít nhất 1 ảnh)</small></span>
+                    </label>
+                    <label class="border rounded p-3 d-flex align-items-center gap-2 cursor-pointer">
+                        <input class="form-check-input mt-0" type="radio" name="lyDo" value="SAI_HANG">
+                        <span><strong>Giao sai mẫu / màu / size / thiếu hàng</strong> <small class="text-muted">(Bắt buộc mô tả &amp; ít nhất 1 ảnh)</small></span>
+                    </label>
+                    <label class="border rounded p-3 d-flex align-items-center gap-2 cursor-pointer" th:if="${isShipping}">
+                        <input class="form-check-input mt-0" type="radio" name="lyDo" value="CHUA_NHAN_HANG">
+                        <span><strong>Chưa nhận được hàng</strong> <small class="text-muted">(Shop sẽ xác minh với đơn vị vận chuyển)</small></span>
+                    </label>
+                    <label class="border rounded p-3 d-flex align-items-center gap-2 cursor-pointer">
+                        <input class="form-check-input mt-0" type="radio" name="lyDo" value="KHAC">
+                        <span><strong>Lý do khác</strong> <small class="text-muted">(Bắt buộc mô tả chi tiết)</small></span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label fw-bold">2. Mô tả chi tiết <span id="descReqStar" class="text-danger">*</span></label>
+                <textarea name="moTa" id="inputMoTa" class="form-control" rows="4" maxlength="1000"
+                          placeholder="Mô tả rõ tình trạng sản phẩm hoặc vấn đề bạn gặp phải (tối đa 1000 ký tự)..."></textarea>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label fw-bold">3. Ảnh bằng chứng <span id="imgReqHint" class="text-danger small">(Bắt buộc 1–5 ảnh với hàng lỗi / giao sai)</span></label>
+                <input type="file" name="anhFiles" id="inputAnhBangChung" class="form-control"
+                       accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple>
+                <small class="text-muted">Định dạng jpg, jpeg, png, webp, tối đa 5MB/ảnh, tối đa 5 ảnh.</small>
+            </div>
+
+            <div id="clientReturnError" class="alert alert-danger d-none mb-3"></div>
+
+            <div class="d-flex justify-content-end gap-2">
+                <a href="/don-hang-cua-toi" class="btn btn-outline-secondary px-4">Hủy</a>
+                <button type="submit" class="btn btn-danger fw-bold px-4">
+                    <i class="bi bi-send me-1"></i> Gửi Yêu Cầu
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const form = document.getElementById('formTraHang');
+    const errBox = document.getElementById('clientReturnError');
+    const moTaEl = document.getElementById('inputMoTa');
+    const fileEl = document.getElementById('inputAnhBangChung');
+
+    form.addEventListener('submit', function (e) {
+        errBox.classList.add('d-none');
+        const checked = form.querySelector('input[name="lyDo"]:checked');
+        if (!checked) {
+            e.preventDefault();
+            errBox.textContent = 'Vui lòng chọn lý do yêu cầu!';
+            errBox.classList.remove('d-none');
+            return;
+        }
+        const reason = checked.value;
+        const desc = (moTaEl.value || '').trim();
+        const files = fileEl.files ? Array.from(fileEl.files) : [];
+
+        if ((reason === 'HANG_LOI' || reason === 'SAI_HANG' || reason === 'KHAC') && !desc) {
+            e.preventDefault();
+            errBox.textContent = 'Vui lòng nhập mô tả chi tiết cho lý do đã chọn!';
+            errBox.classList.remove('d-none');
+            return;
+        }
+        if ((reason === 'HANG_LOI' || reason === 'SAI_HANG') && files.length === 0) {
+            e.preventDefault();
+            errBox.textContent = 'Vui lòng tải lên ít nhất 1 ảnh bằng chứng!';
+            errBox.classList.remove('d-none');
+            return;
+        }
+        if (files.length > 5) {
+            e.preventDefault();
+            errBox.textContent = 'Chỉ được tải lên tối đa 5 ảnh bằng chứng!';
+            errBox.classList.remove('d-none');
+        }
+    });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

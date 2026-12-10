@@ -23,4 +23,6 @@ public class ProductCardDto {
     private Integer phanTramGiam;
     private BigDecimal soTienGiam;
     private boolean coBienThe;
+    private Double diemDanhGiaTrungBinh;
+    private Long soLuotDanhGia;
 }

@@ -327,6 +327,10 @@
                    th:classappend="${activeTab == 'da-huy' ? 'active' : ''}">
                     Đã hủy (<span th:text="${tabCounts['da-huy']}">0</span>)
                 </a>
+                <a th:href="@{/don-hang-cua-toi(trangThai='tra-hang')}" class="order-tab-btn text-decoration-none"
+                   th:classappend="${activeTab == 'tra-hang' ? 'active' : ''}">
+                    Trả hàng / Hoàn tiền (<span th:text="${tabCounts['tra-hang']}">0</span>)
+                </a>
             </div>
 
             <!-- DANH SÁCH ĐƠN HÀNG (Render từ OrderHistoryDto, không N+1) -->
@@ -344,6 +348,8 @@
                         <span th:if="${donHang.trangThai == 'Đang giao hàng'}" class="badge-status status-shipping" th:text="${donHang.trangThai}">Đang giao hàng</span>
                         <span th:if="${donHang.trangThai == 'Đã hoàn thành'}" class="badge-status status-completed" th:text="${donHang.trangThai}">Đã hoàn thành</span>
                         <span th:if="${donHang.trangThai == 'Đã hủy'}" class="badge-status status-cancelled" th:text="${donHang.trangThai}">Đã hủy</span>
+                        <span th:if="${donHang.trangThai == 'Yêu cầu trả hàng'}" class="badge-status bg-warning text-dark" th:text="${donHang.trangThai}">Yêu cầu trả hàng</span>
+                        <span th:if="${donHang.trangThai == 'Đã hoàn tiền'}" class="badge-status bg-info text-dark" th:text="${donHang.trangThai}">Đã hoàn tiền</span>
                         <span th:if="${donHang.trangThai == 'Đã hủy' and donHang.canHoanTien == true}" class="badge bg-warning text-dark">Chờ hoàn tiền</span>
                     </div>
                 </div>
@@ -356,6 +362,25 @@
                     <div><strong>Lý do hủy:</strong> <span th:text="${donHang.lyDoHuy != null and !donHang.lyDoHuy.isEmpty() ? donHang.lyDoHuy : 'Không có ghi chú'}"></span></div>
                     <div th:if="${donHang.ngayHuy != null}" class="text-muted" style="font-size: 11.5px;">
                         Thời gian hủy: <span th:text="${#temporals.format(donHang.ngayHuy, 'dd-MM-yyyy HH:mm')}"></span>
+                    </div>
+                </div>
+                <!-- Trạng thái & Timeline Yêu cầu trả hàng / hoàn tiền nếu có -->
+                <div class="px-3 py-2 bg-warning-subtle border-bottom small" th:if="${donHang.maYeuCauTraHang != null}">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div>
+                            <strong>Yêu cầu trả hàng:</strong>
+                            <span class="fw-bold text-danger" th:text="${donHang.maYeuCauTraHang}">TH...</span>
+                            — <span class="badge bg-dark" th:text="${donHang.trangThaiTraHang}">CHO_DUYET</span>
+                        </div>
+                        <span class="text-muted" th:if="${donHang.soTienHoanTraHang != null}"
+                              th:text="'Số tiền hoàn: ' + ${#numbers.formatDecimal(donHang.soTienHoanTraHang, 0, 'COMMA', 0, 'POINT')} + 'đ'"></span>
+                    </div>
+                    <div class="mt-1 text-dark" th:if="${donHang.ghiChuAdminTraHang != null and !donHang.ghiChuAdminTraHang.isEmpty()}">
+                        <strong>Phản hồi của shop:</strong> <span th:text="${donHang.ghiChuAdminTraHang}"></span>
+                    </div>
+                    <div class="mt-1 text-muted" style="font-size: 11.5px;">
+                        <span th:if="${donHang.ngayTaoTraHang != null}" th:text="'Gửi yêu cầu: ' + ${#temporals.format(donHang.ngayTaoTraHang, 'dd-MM-yyyy HH:mm')}"></span>
+                        <span th:if="${donHang.ngayXuLyTraHang != null}" th:text="' • Cập nhật xử lý: ' + ${#temporals.format(donHang.ngayXuLyTraHang, 'dd-MM-yyyy HH:mm')}"></span>
                     </div>
                 </div>
 
@@ -390,7 +415,26 @@
                             (Đã giảm <span th:text="${#numbers.formatDecimal(donHang.tienGiam, 0, 'COMMA', 0, 'POINT') + 'đ'}"></span>)
                         </span>
                     </div>
-                    <div class="d-flex gap-2">
+                    <div class="d-flex flex-wrap gap-2">
+                        <form th:if="${donHang.coTheNhanHang}"
+                              th:action="@{'/don-hang-cua-toi/da-nhan-hang/' + ${donHang.id}}"
+                              method="post"
+                              class="d-inline"
+                              onsubmit="return confirm('Xác nhận bạn đã nhận được đầy đủ hàng?');">
+                            <button type="submit" class="btn btn-success btn-sm fw-bold">
+                                <i class="bi bi-bag-check me-1"></i> Đã Nhận Được Hàng
+                            </button>
+                        </form>
+                        <a th:if="${donHang.coTheDanhGia}"
+                           th:href="@{'/danh-gia/don/' + ${donHang.id}}"
+                           class="btn btn-warning btn-sm fw-bold text-dark">
+                            <i class="bi bi-star-fill me-1"></i> Đánh Giá
+                        </a>
+                        <a th:if="${donHang.coTheYeuCauTraHang}"
+                           th:href="@{'/tra-hang/yeu-cau/' + ${donHang.id}}"
+                           class="btn btn-outline-danger btn-sm fw-bold">
+                            <i class="bi bi-arrow-return-left me-1"></i> Yêu Cầu Trả Hàng / Hoàn Tiền
+                        </a>
                         <button type="button" class="btn btn-outline-danger btn-sm fw-bold"
                                 th:if="${donHang.coTheHuy}"
                                 th:data-id="${donHang.id}"

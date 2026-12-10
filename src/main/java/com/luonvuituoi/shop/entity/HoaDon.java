@@ -72,6 +72,9 @@ public class HoaDon {
     @Column(name = "can_hoan_tien")
     private Boolean canHoanTien;
 
+    @Column(name = "ngay_hoan_thanh")
+    private LocalDateTime ngayHoanThanh;
+
     @OneToMany(mappedBy = "hoaDon", cascade = CascadeType.ALL)
     private List<HoaDonChiTiet> danhSachChiTiet;
     @Transient

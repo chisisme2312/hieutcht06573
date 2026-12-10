@@ -7,6 +7,7 @@ import com.luonvuituoi.shop.entity.KichThuoc;
 import com.luonvuituoi.shop.entity.MauSac;
 import com.luonvuituoi.shop.entity.SanPham;
 import com.luonvuituoi.shop.entity.SanPhamChiTiet;
+import com.luonvuituoi.shop.service.DanhGiaService;
 import com.luonvuituoi.shop.service.SanPhamService;
 import com.luonvuituoi.shop.service.ThuocTinhService;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +30,7 @@ public class ShopController {
 
     private final SanPhamService sanPhamService;
     private final ThuocTinhService thuocTinhService;
+    private final DanhGiaService danhGiaService;
     private final ObjectMapper objectMapper;
 
     // 1. Danh mục sản phẩm (Bộ lọc đa năng & Tìm kiếm & Phân trang)
@@ -93,9 +95,12 @@ public class ShopController {
         return "client/san-pham";
     }
 
-    // 2. Chi tiết sản phẩm (Album ảnh, chọn màu/size, tồn kho biến thể)
+    // 2. Chi tiết sản phẩm (Album ảnh, chọn màu/size, tồn kho biến thể, đánh giá)
     @GetMapping("/{id}")
-    public String chiTietSanPham(@PathVariable("id") Integer id, Model model, RedirectAttributes ra) {
+    public String chiTietSanPham(@PathVariable("id") Integer id,
+                                 @RequestParam(value = "reviewPage", defaultValue = "0") int reviewPage,
+                                 Model model,
+                                 RedirectAttributes ra) {
         Optional<SanPham> sanPhamOpt = sanPhamService.getByIdWithDetails(id);
 
         if (sanPhamOpt.isEmpty()) {
@@ -166,6 +171,8 @@ public class ShopController {
         model.addAttribute("variantsJson", variantsJson);
         model.addAttribute("tongTonKho", tongTonKho);
         model.addAttribute("sanPhamLienQuan", sanPhamLienQuan);
+        model.addAttribute("reviewSummary", danhGiaService.getProductReviewSummary(sanPham.getId()));
+        model.addAttribute("reviewPage", danhGiaService.getProductReviews(sanPham.getId(), reviewPage, 5));
 
         return "client/chi-tiet-san-pham";
     }

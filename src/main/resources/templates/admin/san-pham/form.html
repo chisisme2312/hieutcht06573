@@ -27,7 +27,7 @@
             </div>
 
             <!-- Form tạo / sửa -->
-            <form th:action="@{/admin/san-pham/luu}" th:object="${sanPham}" method="post" id="formTaoSanPham">
+            <form th:action="@{/admin/san-pham/luu}" th:object="${sanPham}" method="post" enctype="multipart/form-data" id="formTaoSanPham">
                 <input type="hidden" th:field="*{id}" />
 
                 <!-- Khối 1: Thông tin cơ bản mẫu áo -->
@@ -182,6 +182,29 @@
                             </table>
                         </div>
                     </div>
+                </div>
+
+                <!-- Khối 3: Ảnh sản phẩm (Upload nhiều ảnh, không bắt buộc) -->
+                <div class="card card-custom p-4 mb-4">
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-2 border-bottom">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-primary-subtle text-primary p-2 rounded-circle"><i class="bi bi-images fs-6"></i></span>
+                            <div>
+                                <h5 class="fw-bold text-dark mb-0">3. Ảnh Sản Phẩm</h5>
+                                <small class="text-muted">Ảnh đầu tiên là ảnh đại diện. Định dạng jpg, jpeg, png, webp (tối đa 5MB/ảnh, tối đa 8 ảnh).</small>
+                            </div>
+                        </div>
+                        <span class="badge bg-light text-dark border" id="imageCountBadge">0 / 8 ảnh</span>
+                    </div>
+
+                    <div class="mb-3">
+                        <input type="file" name="anhFiles" id="inputAnhSanPham"
+                               class="form-control"
+                               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                               multiple />
+                    </div>
+                    <div id="previewAnhError" class="text-danger small fw-semibold mb-2 d-none"></div>
+                    <div id="previewAnhContainer" class="row g-2"></div>
                 </div>
 
                 <!-- Nút Submit Form -->
@@ -354,6 +377,100 @@
             taoBangBienThe();
         }
     });
+
+    // Quản lý chọn & preview tối đa 8 ảnh sản phẩm bằng DataTransfer
+    (function () {
+        const input = document.getElementById('inputAnhSanPham');
+        const container = document.getElementById('previewAnhContainer');
+        const errBox = document.getElementById('previewAnhError');
+        const badge = document.getElementById('imageCountBadge');
+        if (!input || !container) return;
+
+        let selectedFiles = [];
+        const allowedExts = ['jpg', 'jpeg', 'png', 'webp'];
+        const maxFiles = 8;
+        const maxSize = 5 * 1024 * 1024;
+
+        function syncInputFiles() {
+            const dt = new DataTransfer();
+            selectedFiles.forEach(f => dt.items.add(f));
+            input.files = dt.files;
+            if (badge) badge.textContent = selectedFiles.length + ' / ' + maxFiles + ' ảnh';
+        }
+
+        function renderPreviews() {
+            container.innerHTML = '';
+            selectedFiles.forEach((file, idx) => {
+                const col = document.createElement('div');
+                col.className = 'col-6 col-sm-4 col-md-3 col-lg-2 position-relative';
+                const card = document.createElement('div');
+                card.className = 'border rounded p-1 bg-white text-center h-100 position-relative shadow-sm';
+
+                const img = document.createElement('img');
+                img.className = 'img-fluid rounded';
+                img.style.height = '110px';
+                img.style.width = '100%';
+                img.style.objectFit = 'cover';
+                img.alt = file.name;
+                img.src = URL.createObjectURL(file);
+                img.onload = () => URL.revokeObjectURL(img.src);
+
+                const btnRemove = document.createElement('button');
+                btnRemove.type = 'button';
+                btnRemove.className = 'btn btn-danger btn-sm position-absolute top-0 end-0 m-1 py-0 px-1';
+                btnRemove.innerHTML = '<i class="bi bi-x-lg"></i>';
+                btnRemove.title = 'Bỏ ảnh này';
+                btnRemove.onclick = function () {
+                    selectedFiles.splice(idx, 1);
+                    syncInputFiles();
+                    renderPreviews();
+                };
+
+                card.appendChild(img);
+                card.appendChild(btnRemove);
+                if (idx === 0) {
+                    const repBadge = document.createElement('span');
+                    repBadge.className = 'badge bg-danger position-absolute bottom-0 start-0 m-1';
+                    repBadge.style.fontSize = '10px';
+                    repBadge.textContent = 'Ảnh đại diện';
+                    card.appendChild(repBadge);
+                }
+                col.appendChild(card);
+                container.appendChild(col);
+            });
+        }
+
+        input.addEventListener('change', function () {
+            if (errBox) {
+                errBox.classList.add('d-none');
+                errBox.textContent = '';
+            }
+            const incoming = Array.from(input.files || []);
+            const errors = [];
+            for (const f of incoming) {
+                const ext = (f.name.split('.').pop() || '').toLowerCase();
+                if (!allowedExts.includes(ext)) {
+                    errors.push('File "' + f.name + '" không đúng định dạng (chỉ nhận jpg, jpeg, png, webp).');
+                    continue;
+                }
+                if (f.size > maxSize) {
+                    errors.push('File "' + f.name + '" vượt quá 5MB.');
+                    continue;
+                }
+                if (selectedFiles.length >= maxFiles) {
+                    errors.push('Chỉ được chọn tối đa ' + maxFiles + ' ảnh.');
+                    break;
+                }
+                selectedFiles.push(f);
+            }
+            if (errors.length > 0 && errBox) {
+                errBox.textContent = errors[0];
+                errBox.classList.remove('d-none');
+            }
+            syncInputFiles();
+            renderPreviews();
+        });
+    })();
 </script>
 </body>
 </html>

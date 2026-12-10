@@ -47,20 +47,47 @@
                 </div>
             </div>
 
-            <!-- 1. 4 Thẻ KPI Chỉ Số Chính -->
+            <!-- Thanh Lọc Doanh Thu Theo Thời Gian -->
+            <div class="card card-custom p-3 mb-4">
+                <form th:action="@{/admin}" method="get" class="row g-2 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold text-secondary mb-1">Từ ngày</label>
+                        <input type="date" name="tuNgay" class="form-control form-control-sm" th:value="${tuNgay}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold text-secondary mb-1">Đến ngày</label>
+                        <input type="date" name="denNgay" class="form-control form-control-sm" th:value="${denNgay}">
+                    </div>
+                    <div class="col-md-6 d-flex flex-wrap gap-2">
+                        <button type="submit" class="btn btn-danger btn-sm fw-semibold px-3">
+                            <i class="bi bi-funnel me-1"></i> Lọc Doanh Thu
+                        </button>
+                        <a href="/admin?preset=hom-nay" class="btn btn-sm fw-semibold"
+                           th:classappend="${activePreset == 'hom-nay' ? 'btn-dark' : 'btn-outline-secondary'}">Hôm nay</a>
+                        <a href="/admin?preset=7-ngay" class="btn btn-sm fw-semibold"
+                           th:classappend="${activePreset == '7-ngay' ? 'btn-dark' : 'btn-outline-secondary'}">7 ngày qua</a>
+                        <a href="/admin?preset=thang-nay" class="btn btn-sm fw-semibold"
+                           th:classappend="${activePreset == 'thang-nay' ? 'btn-dark' : 'btn-outline-secondary'}">Tháng này</a>
+                        <a href="/admin?preset=nam-nay" class="btn btn-sm fw-semibold"
+                           th:classappend="${activePreset == 'nam-nay' ? 'btn-dark' : 'btn-outline-secondary'}">Năm nay</a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 1. 4 Thẻ KPI Chỉ Số Chính (Giao diện tối giản đồng bộ) -->
             <div class="row g-3 mb-4">
-                <!-- KPI 1: Doanh thu tháng -->
+                <!-- KPI 1: Doanh thu thuần (không tính phí ship) -->
                 <div class="col-xl-3 col-md-6">
-                    <div class="card card-custom p-3 h-100 border-start border-4 border-danger">
+                    <div class="card card-custom p-3 h-100">
                         <div class="d-flex justify-content-between align-items-start">
                             <div>
-                                <span class="text-secondary text-uppercase fw-bold" style="font-size: 11px; letter-spacing: 0.5px;">Doanh Thu Tháng Này</span>
-                                <h3 class="fw-bold text-danger mt-1 mb-1" th:text="${doanhThuThangNayStr}">45.200.000 đ</h3>
+                                <span class="text-secondary text-uppercase fw-bold" style="font-size: 11px; letter-spacing: 0.5px;">Doanh Thu Thuần</span>
+                                <h3 class="fw-bold text-danger mt-1 mb-1" th:text="${doanhThuThangNayStr}">0 đ</h3>
                                 <div class="small text-muted">
-                                    <span class="text-success fw-bold"><i class="bi bi-arrow-up-right"></i> +14.2%</span> so với tháng trước
+                                    Không tính phí ship (<span th:text="${tongPhiShipStr}">0 đ</span>)
                                 </div>
                             </div>
-                            <div class="p-3 rounded-3 text-white" style="background: linear-gradient(135deg, #dc2626, #ef4444); box-shadow: 0 4px 10px rgba(220,38,38,0.25);">
+                            <div class="p-3 rounded-3 bg-danger-subtle text-danger">
                                 <i class="bi bi-cash-stack fs-4"></i>
                             </div>
                         </div>
@@ -69,17 +96,17 @@
 
                 <!-- KPI 2: Đơn hàng -->
                 <div class="col-xl-3 col-md-6">
-                    <div class="card card-custom p-3 h-100 border-start border-4 border-primary">
+                    <div class="card card-custom p-3 h-100">
                         <div class="d-flex justify-content-between align-items-start">
                             <div>
-                                <span class="text-secondary text-uppercase fw-bold" style="font-size: 11px; letter-spacing: 0.5px;">Tổng Đơn Hàng</span>
-                                <h3 class="fw-bold text-dark mt-1 mb-1" th:text="${tongSoDon + ' đơn'}">120 đơn</h3>
+                                <span class="text-secondary text-uppercase fw-bold" style="font-size: 11px; letter-spacing: 0.5px;">Đơn Hàng Trong Kỳ</span>
+                                <h3 class="fw-bold text-dark mt-1 mb-1" th:text="${tongSoDon + ' đơn'}">0 đơn</h3>
                                 <div class="small text-muted">
-                                    <span class="badge bg-primary-subtle text-primary fw-bold" th:text="${soDonChoXuLy + ' chờ xử lý'}">3 chờ xử lý</span>
+                                    <span class="fw-semibold text-dark" th:text="${soDonChoXuLy + ' chờ xử lý'}">0 chờ xử lý</span>
                                     <span class="ms-1" th:text="'(' + ${tyLeThanhCong} + '% hoàn thành)'"></span>
                                 </div>
                             </div>
-                            <div class="p-3 rounded-3 text-white" style="background: linear-gradient(135deg, #2563eb, #3b82f6); box-shadow: 0 4px 10px rgba(37,99,235,0.25);">
+                            <div class="p-3 rounded-3 bg-light text-dark border">
                                 <i class="bi bi-bag-check fs-4"></i>
                             </div>
                         </div>
@@ -88,7 +115,7 @@
 
                 <!-- KPI 3: Mẫu áo & Tồn kho -->
                 <div class="col-xl-3 col-md-6">
-                    <div class="card card-custom p-3 h-100 border-start border-4 border-success">
+                    <div class="card card-custom p-3 h-100">
                         <div class="d-flex justify-content-between align-items-start">
                             <div>
                                 <span class="text-secondary text-uppercase fw-bold" style="font-size: 11px; letter-spacing: 0.5px;">Mẫu Áo Kinh Doanh</span>
@@ -96,10 +123,10 @@
                                     <span th:text="${soMauAoDangBan}">24</span>/<span class="text-secondary fs-5" th:text="${tongSoMauAo}">24</span>
                                 </h3>
                                 <div class="small text-muted">
-                                    Tổng kho: <b class="text-success" th:text="${#numbers.formatInteger(tongTonKho, 0, 'POINT') + ' áo'}">1.250 áo</b>
+                                    Tổng kho: <b class="text-dark" th:text="${#numbers.formatInteger(tongTonKho, 0, 'POINT') + ' áo'}">0 áo</b>
                                 </div>
                             </div>
-                            <div class="p-3 rounded-3 text-white" style="background: linear-gradient(135deg, #059669, #10b981); box-shadow: 0 4px 10px rgba(5,150,105,0.25);">
+                            <div class="p-3 rounded-3 bg-light text-dark border">
                                 <i class="bi bi-box-seam fs-4"></i>
                             </div>
                         </div>
@@ -108,16 +135,16 @@
 
                 <!-- KPI 4: Cảnh báo tồn kho -->
                 <div class="col-xl-3 col-md-6">
-                    <div class="card card-custom p-3 h-100 border-start border-4 border-warning">
+                    <div class="card card-custom p-3 h-100">
                         <div class="d-flex justify-content-between align-items-start">
                             <div>
                                 <span class="text-secondary text-uppercase fw-bold" style="font-size: 11px; letter-spacing: 0.5px;">Cảnh Báo Tồn Kho</span>
-                                <h3 class="fw-bold text-warning mt-1 mb-1" th:text="${soBienTheSapHet + ' biến thể'}">3 biến thể</h3>
+                                <h3 class="fw-bold text-dark mt-1 mb-1" th:text="${soBienTheSapHet + ' biến thể'}">0 biến thể</h3>
                                 <div class="small text-danger fw-semibold">
                                     <i class="bi bi-exclamation-triangle-fill me-1"></i> Số lượng tồn kho &le; 10 chiếc
                                 </div>
                             </div>
-                            <div class="p-3 rounded-3 text-white" style="background: linear-gradient(135deg, #d97706, #f59e0b); box-shadow: 0 4px 10px rgba(217,119,6,0.25);">
+                            <div class="p-3 rounded-3 bg-light text-dark border">
                                 <i class="bi bi-bell-fill fs-4"></i>
                             </div>
                         </div>
@@ -137,7 +164,7 @@
                             </div>
                             <div class="btn-group btn-group-sm mt-2 mt-sm-0" role="group">
                                 <button type="button" class="btn btn-outline-danger active fw-semibold" id="btn7Days" onclick="switchChartMode('7days')">
-                                    7 Ngày Qua
+                                    Theo Ngày (Đang Lọc)
                                 </button>
                                 <button type="button" class="btn btn-outline-danger fw-semibold" id="btn12Months" onclick="switchChartMode('12months')">
                                     Năm 2026 (Theo Tháng)
@@ -245,26 +272,27 @@
                                             <span class="fw-bold text-danger" th:text="${hd.tongTien != null ? #numbers.formatDecimal(hd.tongTien, 0, 'POINT', 0, 'POINT') + ' đ' : '0 đ'}">350.000 đ</span>
                                         </td>
                                         <td>
-                                            <span th:if="${hd.phuongThucThanhToan}" class="badge bg-info-subtle text-info fw-semibold">
+                                            <span th:if="${hd.phuongThucThanhToan}" class="badge bg-light text-dark border fw-semibold">
                                                 <i class="bi bi-credit-card me-1"></i> Chuyển khoản
                                             </span>
-                                            <span th:unless="${hd.phuongThucThanhToan}" class="badge bg-secondary-subtle text-secondary fw-semibold">
+                                            <span th:unless="${hd.phuongThucThanhToan}" class="badge bg-light text-dark border fw-semibold">
                                                 <i class="bi bi-cash me-1"></i> Tiền mặt / COD
                                             </span>
                                         </td>
                                         <td>
-                                            <span th:if="${hd.trangThai != null and hd.trangThai.contains('hoàn thành')}" class="badge bg-success-subtle text-success fw-bold">
-                                                <i class="bi bi-check-circle-fill me-1"></i> Hoàn thành
+                                            <span th:if="${hd.trangThai != null and hd.trangThai.contains('hoàn thành')}" class="badge bg-light text-dark border fw-semibold">
+                                                <i class="bi bi-check-circle me-1"></i> Hoàn thành
                                             </span>
-                                            <span th:if="${hd.trangThai != null and hd.trangThai.contains('Đang giao')}" class="badge bg-warning-subtle text-warning fw-bold">
+                                            <span th:if="${hd.trangThai != null and hd.trangThai.contains('Đang giao')}" class="badge bg-light text-dark border fw-semibold">
                                                 <i class="bi bi-truck me-1"></i> Đang giao
                                             </span>
-                                            <span th:if="${hd.trangThai != null and (hd.trangThai.contains('Chờ') or hd.trangThai.contains('chờ'))}" class="badge bg-primary-subtle text-primary fw-bold">
+                                            <span th:if="${hd.trangThai != null and (hd.trangThai.contains('Chờ') or hd.trangThai.contains('chờ'))}" class="badge bg-light text-dark border fw-semibold">
                                                 <i class="bi bi-hourglass-split me-1"></i> Chờ duyệt
                                             </span>
-                                            <span th:if="${hd.trangThai != null and hd.trangThai.contains('hủy')}" class="badge bg-danger-subtle text-danger fw-bold">
-                                                <i class="bi bi-x-circle-fill me-1"></i> Đã hủy
+                                            <span th:if="${hd.trangThai != null and hd.trangThai.contains('hủy')}" class="badge bg-light text-dark border fw-semibold">
+                                                <i class="bi bi-x-circle me-1"></i> Đã hủy
                                             </span>
+                                            <span th:if="${hd.trangThai != null and (hd.trangThai.contains('trả hàng') or hd.trangThai.contains('hoàn tiền'))}" class="badge bg-light text-dark border fw-semibold" th:text="${hd.trangThai}"></span>
                                         </td>
                                     </tr>
                                     <tr th:if="${#lists.isEmpty(danhSachDonMoi)}">

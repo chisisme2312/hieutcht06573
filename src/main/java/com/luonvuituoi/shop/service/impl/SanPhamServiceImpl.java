@@ -3,6 +3,7 @@ package com.luonvuituoi.shop.service.impl;
 import com.luonvuituoi.shop.dto.ProductCardDto;
 import com.luonvuituoi.shop.entity.*;
 import com.luonvuituoi.shop.repository.*;
+import com.luonvuituoi.shop.service.DanhGiaService;
 import com.luonvuituoi.shop.service.SanPhamService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -26,6 +27,7 @@ public class SanPhamServiceImpl implements SanPhamService {
     private final MauSacRepository mauSacRepository;
     private final KichThuocRepository kichThuocRepository;
     private final HoaDonChiTietRepository hoaDonChiTietRepository;
+    private final DanhGiaService danhGiaService;
 
     @Override
     public List<SanPham> getAll() {
@@ -49,6 +51,8 @@ public class SanPhamServiceImpl implements SanPhamService {
     @Transactional(readOnly = true)
     public List<ProductCardDto> getHomeProductCards() {
         List<SanPham> products = getActiveWithDetails();
+        List<Integer> spIds = products.stream().map(SanPham::getId).toList();
+        Map<Integer, double[]> ratingMap = danhGiaService.getAverageRatingMapForProducts(spIds);
         List<ProductCardDto> cards = new ArrayList<>(products.size());
 
         for (SanPham sp : products) {
@@ -86,6 +90,10 @@ public class SanPhamServiceImpl implements SanPhamService {
                 }
             }
 
+            double[] rating = ratingMap.get(sp.getId());
+            Double avgStar = (rating != null && rating[1] > 0) ? rating[0] : null;
+            Long reviewCount = (rating != null && rating[1] > 0) ? Math.round(rating[1]) : 0L;
+
             cards.add(ProductCardDto.builder()
                     .id(sp.getId())
                     .tenSanPham(sp.getTenSanPham())
@@ -98,6 +106,8 @@ public class SanPhamServiceImpl implements SanPhamService {
                     .phanTramGiam(phanTramGiam)
                     .soTienGiam(soTienGiam)
                     .coBienThe(cheapestVariant != null)
+                    .diemDanhGiaTrungBinh(avgStar)
+                    .soLuotDanhGia(reviewCount)
                     .build());
         }
         return cards;
@@ -279,10 +289,10 @@ public class SanPhamServiceImpl implements SanPhamService {
                     KichThuoc kichThuoc = kichThuocRepository.findById(kichThuocId).orElse(null);
                     if (kichThuoc == null) continue;
 
-                    String sku = String.format("%s-%s-%s-%03d",
+                    String sku = buildSafeVariantSku(
                             savedSanPham.getMaSanPham(),
                             kichThuoc.getTenKichThuoc(),
-                            mauSac.getTenMauSac().replaceAll("\\s+", ""),
+                            mauSac.getTenMauSac(),
                             counter++);
 
                     SanPhamChiTiet variant = SanPhamChiTiet.builder()
@@ -334,10 +344,10 @@ public class SanPhamServiceImpl implements SanPhamService {
                 KichThuoc kt = (ktId != null) ? kichThuocRepository.findById(ktId).orElse(null) : null;
                 if (ms == null || kt == null) continue;
 
-                String sku = String.format("%s-%s-%s-%03d",
+                String sku = buildSafeVariantSku(
                         savedSanPham.getMaSanPham(),
                         kt.getTenKichThuoc(),
-                        ms.getTenMauSac().replaceAll("\\s+", ""),
+                        ms.getTenMauSac(),
                         i + 1);
 
                 boolean status = Boolean.TRUE.equals(savedSanPham.getTrangThai()) && (soLuong > 0);
@@ -358,5 +368,34 @@ public class SanPhamServiceImpl implements SanPhamService {
         }
 
         return savedSanPham;
+    }
+
+    /**
+     * Tạo mã SKU biến thể an toàn <= 50 ký tự (giới hạn cột ma_san_pham_chi_tiet)
+     * bằng cách chuẩn hóa bỏ dấu và giữ hậu tố -NNN duy nhất cho từng biến thể.
+     */
+    private String buildSafeVariantSku(String maSanPham, String tenKichThuoc, String tenMauSac, int index) {
+        String p = sanitizeSkuPart(maSanPham);
+        String k = sanitizeSkuPart(tenKichThuoc);
+        String m = sanitizeSkuPart(tenMauSac);
+        String suffix = String.format("-%03d", index);
+        String body = p + "-" + k + "-" + m;
+        int maxBodyLen = 50 - suffix.length();
+        if (body.length() > maxBodyLen) {
+            body = body.substring(0, maxBodyLen);
+            if (body.endsWith("-")) {
+                body = body.substring(0, body.length() - 1);
+            }
+        }
+        return body + suffix;
+    }
+
+    private String sanitizeSkuPart(String raw) {
+        if (raw == null) return "";
+        String normalized = java.text.Normalizer.normalize(raw, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{InCombiningDiacriticalMarks}+", "")
+                .replace('đ', 'd')
+                .replace('Đ', 'D');
+        return normalized.replaceAll("[^a-zA-Z0-9_-]", "");
     }
 }

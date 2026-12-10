@@ -13,6 +13,7 @@ public interface SanPhamChiTietService {
 
     // Quản lý ảnh
     List<Anh> getAnhBySanPhamId(Integer sanPhamId);
+    Optional<Anh> getAnhById(Integer id);
     Anh saveAnh(Anh anh);
     void deleteAnh(Integer id);
 }

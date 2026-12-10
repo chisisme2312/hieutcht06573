@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{admin/layout :: admin_head('Chi Tiết Trả Hàng - Luôn Vui Tươi Shop')}"></head>
+<body class="bg-light">
+<div class="container-fluid">
+    <div class="row">
+        <aside th:replace="~{admin/layout :: admin_sidebar('returns')}"></aside>
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
+            <div th:replace="~{admin/layout :: admin_topbar('Chi Tiết Yêu Cầu Trả Hàng / Hoàn Tiền')}"></div>
+
+            <div class="mb-3 d-flex justify-content-between align-items-center">
+                <a href="/admin/tra-hang" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i> Quay lại danh sách</a>
+                <span class="badge bg-dark fs-6" th:text="${yc.trangThai}">CHO_DUYET</span>
+            </div>
+
+            <div th:if="${thongBao}" class="alert alert-success alert-dismissible fade show">
+                <span th:text="${thongBao}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            <div th:if="${loi}" class="alert alert-danger alert-dismissible fade show">
+                <span th:text="${loi}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-7">
+                    <div class="card card-custom p-4 mb-4">
+                        <h5 class="fw-bold mb-3">Thông tin yêu cầu <span class="text-danger" th:text="${yc.maYeuCau}"></span></h5>
+                        <p class="mb-1"><strong>Đơn hàng:</strong> <span th:text="${yc.hoaDon.maHoaDon}"></span> • Tổng tiền: <strong class="text-danger" th:text="${#numbers.formatDecimal(yc.hoaDon.tongTien, 0, 'COMMA', 0, 'POINT') + 'đ'}"></strong></p>
+                        <p class="mb-1"><strong>Khách hàng:</strong> <span th:text="${yc.khachHang.hoTen}"></span> — <span th:text="${yc.khachHang.soDienThoai}"></span></p>
+                        <p class="mb-1"><strong>Địa chỉ giao hàng:</strong> <span th:text="${yc.hoaDon.diaChiGiaoHang}"></span></p>
+                        <p class="mb-1"><strong>Lý do:</strong> <span class="badge bg-secondary" th:text="${yc.lyDo}"></span></p>
+                        <p class="mb-2"><strong>Mô tả chi tiết:</strong> <span th:text="${yc.moTa != null ? yc.moTa : '(Không có)'}"></span></p>
+
+                        <div class="mt-3" th:if="${anhList != null and !anhList.isEmpty()}">
+                            <div class="fw-semibold small mb-2">Ảnh bằng chứng (bấm để phóng to):</div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <img th:each="a : ${anhList}" th:src="${a.anhUrl}"
+                                     class="rounded border" style="width: 96px; height: 96px; object-fit: cover; cursor: zoom-in;"
+                                     onclick="showZoomImage(this.src)" alt="Bằng chứng">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card card-custom p-4">
+                        <h5 class="fw-bold mb-3">Sản phẩm trong đơn</h5>
+                        <table class="table table-sm align-middle mb-0">
+                            <thead><tr><th>Sản phẩm</th><th>Phân loại</th><th>SL</th><th class="text-end">Đơn giá</th></tr></thead>
+                            <tbody>
+                            <tr th:each="ct : ${orderItems}">
+                                <td th:text="${ct.sanPhamChiTiet != null and ct.sanPhamChiTiet.sanPham != null ? ct.sanPhamChiTiet.sanPham.tenSanPham : ''}"></td>
+                                <td class="small text-muted"
+                                    th:text="(${ct.sanPhamChiTiet != null and ct.sanPhamChiTiet.mauSac != null ? ct.sanPhamChiTiet.mauSac.tenMauSac : ''}) + ' / ' + (${ct.sanPhamChiTiet != null and ct.sanPhamChiTiet.kichThuoc != null ? ct.sanPhamChiTiet.kichThuoc.tenKichThuoc : ''})"></td>
+                                <td th:text="${ct.soLuong}">1</td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(ct.donGia, 0, 'COMMA', 0, 'POINT') + 'đ'}"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="col-lg-5">
+                    <div class="card card-custom p-4 mb-4">
+                        <h5 class="fw-bold mb-3">Lịch sử &amp; Ghi chú xử lý</h5>
+                        <p class="small mb-1"><strong>Trạng thái đơn trước yêu cầu:</strong> <span th:text="${yc.trangThaiDonTruoc}"></span></p>
+                        <p class="small mb-1" th:if="${yc.huongXuLy != null}"><strong>Hướng xử lý:</strong> <span th:text="${yc.huongXuLy}"></span></p>
+                        <p class="small mb-1" th:if="${yc.soTienHoan != null}"><strong>Số tiền hoàn:</strong> <span class="text-danger fw-bold" th:text="${#numbers.formatDecimal(yc.soTienHoan, 0, 'COMMA', 0, 'POINT') + 'đ'}"></span></p>
+                        <p class="small mb-1"><strong>Đã nhập lại kho:</strong> <span th:text="${yc.daNhapKho ? 'Đã nhập kho' : 'Chưa'}"></span></p>
+                        <p class="small mb-1"><strong>Ngày gửi:</strong> <span th:text="${#temporals.format(yc.ngayTao, 'dd/MM/yyyy HH:mm')}"></span></p>
+                        <p class="small mb-1" th:if="${yc.ngayXuLy != null}"><strong>Cập nhật lần cuối:</strong> <span th:text="${#temporals.format(yc.ngayXuLy, 'dd/MM/yyyy HH:mm')}"></span></p>
+                        <p class="small mb-0" th:if="${yc.ghiChuAdmin != null}"><strong>Phản hồi Admin:</strong> <span th:text="${yc.ghiChuAdmin}"></span></p>
+                    </div>
+
+                    <!-- Bước 1: CHO_DUYET -->
+                    <div class="card card-custom p-4 vstack gap-3" th:if="${yc.trangThai == 'CHO_DUYET'}">
+                        <h5 class="fw-bold mb-1">Chọn hướng xử lý</h5>
+
+                        <form th:action="@{'/admin/tra-hang/' + ${yc.id} + '/chap-nhan-tra-hang'}" method="post" class="border rounded p-3">
+                            <div class="fw-bold text-primary mb-2">1) Chấp nhận — Hoàn tiền + Khách trả hàng</div>
+                            <input type="text" name="ghiChuAdmin" class="form-control form-control-sm mb-2" placeholder="Hướng dẫn khách gửi hàng về...">
+                            <button type="submit" class="btn btn-primary btn-sm fw-semibold w-100">Chấp nhận (chờ nhận hàng hoàn)</button>
+                        </form>
+
+                        <form th:action="@{'/admin/tra-hang/' + ${yc.id} + '/hoan-tien'}" method="post" class="border rounded p-3">
+                            <input type="hidden" name="withoutReturn" value="true">
+                            <div class="fw-bold text-success mb-2">2) Chấp nhận — Hoàn tiền không cần trả hàng</div>
+                            <input type="number" name="soTienHoan" class="form-control form-control-sm mb-2"
+                                   th:value="${yc.hoaDon.tongTien != null ? yc.hoaDon.tongTien.longValue() : 0}" min="0"
+                                   th:max="${yc.hoaDon.tongTien != null ? yc.hoaDon.tongTien.longValue() : 0}" required>
+                            <input type="text" name="ghiChuAdmin" class="form-control form-control-sm mb-2" placeholder="Ghi chú hoàn tiền...">
+                            <button type="submit" class="btn btn-success btn-sm fw-semibold w-100">Ghi nhận Đã hoàn tiền</button>
+                        </form>
+
+                        <form th:action="@{'/admin/tra-hang/' + ${yc.id} + '/gui-lai-hang'}" method="post" class="border rounded p-3">
+                            <div class="fw-bold text-info-emphasis mb-2">3) Chấp nhận — Gửi lại hàng mới</div>
+                            <input type="text" name="ghiChuAdmin" class="form-control form-control-sm mb-2" placeholder="Ghi chú gửi hàng mới...">
+                            <button type="submit" class="btn btn-info btn-sm fw-semibold w-100">Xác nhận Gửi lại hàng mới</button>
+                        </form>
+
+                        <form th:action="@{'/admin/tra-hang/' + ${yc.id} + '/tu-choi'}" method="post" class="border border-danger-subtle rounded p-3">
+                            <div class="fw-bold text-danger mb-2">4) Từ chối yêu cầu</div>
+                            <textarea name="ghiChuAdmin" class="form-control form-control-sm mb-2" rows="2" placeholder="Nhập lý do từ chối (bắt buộc)..." required></textarea>
+                            <button type="submit" class="btn btn-outline-danger btn-sm fw-semibold w-100">Từ chối &amp; Khôi phục đơn</button>
+                        </form>
+                    </div>
+
+                    <!-- Bước 2: DA_CHAP_NHAN -->
+                    <div class="card card-custom p-4" th:if="${yc.trangThai == 'DA_CHAP_NHAN'}">
+                        <h5 class="fw-bold mb-3">Xác nhận nhận lại hàng hoàn</h5>
+                        <form th:action="@{'/admin/tra-hang/' + ${yc.id} + '/da-nhan-hang'}" method="post">
+                            <div class="form-check mb-3">
+                                <input class="form-check-input" type="checkbox" name="nhapLaiKho" value="true" id="chkNhapKho" checked>
+                                <label class="form-check-label fw-semibold" for="chkNhapKho">Nhập lại tồn kho cho các sản phẩm trong đơn</label>
+                            </div>
+                            <input type="text" name="ghiChuAdmin" class="form-control form-control-sm mb-3" placeholder="Ghi chú tình trạng hàng nhận về...">
+                            <button type="submit" class="btn btn-primary fw-semibold w-100">Đã nhận lại hàng</button>
+                        </form>
+                    </div>
+
+                    <!-- Bước 3: DA_NHAN_LAI_HANG -->
+                    <div class="card card-custom p-4" th:if="${yc.trangThai == 'DA_NHAN_LAI_HANG'}">
+                        <h5 class="fw-bold mb-3">Hoàn tất hoàn tiền</h5>
+                        <form th:action="@{'/admin/tra-hang/' + ${yc.id} + '/hoan-tien'}" method="post">
+                            <input type="hidden" name="withoutReturn" value="false">
+                            <label class="form-label small fw-semibold">Số tiền hoàn (VNĐ)</label>
+                            <input type="number" name="soTienHoan" class="form-control form-control-sm mb-2"
+                                   th:value="${yc.hoaDon.tongTien != null ? yc.hoaDon.tongTien.longValue() : 0}" min="0"
+                                   th:max="${yc.hoaDon.tongTien != null ? yc.hoaDon.tongTien.longValue() : 0}" required>
+                            <input type="text" name="ghiChuAdmin" class="form-control form-control-sm mb-3" placeholder="Ghi chú chuyển khoản hoàn tiền...">
+                            <button type="submit" class="btn btn-success fw-semibold w-100">Xác nhận Đã hoàn tiền</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Modal phóng to ảnh bằng chứng -->
+<div class="modal fade" id="zoomImgModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content bg-transparent border-0">
+            <div class="modal-body text-center p-0">
+                <img id="zoomImgPreview" src="" class="img-fluid rounded shadow-lg" alt="Ảnh phóng to">
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function showZoomImage(src) {
+        document.getElementById('zoomImgPreview').src = src;
+        new bootstrap.Modal(document.getElementById('zoomImgModal')).show();
+    }
+</script>
+</body>
+</html>

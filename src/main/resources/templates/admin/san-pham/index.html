@@ -170,47 +170,48 @@
                                 <td th:text="${sp.chatLieu != null ? sp.chatLieu.tenChatLieu : '-'}">Cotton</td>
                                 <td>
                                     <a th:href="@{'/admin/san-pham/bien-the/' + ${sp.id}}" class="text-decoration-none">
-                                        <span class="badge bg-info-subtle text-info border border-info-subtle" 
+                                        <span class="badge bg-light text-dark border fw-semibold"
                                               th:text="${sp.danhSachChiTiet != null ? sp.danhSachChiTiet.size() : 0} + ' phân loại'"></span>
                                     </a>
                                 </td>
                                 <td>
-                                    <span th:if="${sp.tongSoLuongTon > 10}" 
-                                          class="badge bg-success-subtle text-success border border-success-subtle fw-bold" 
+                                    <span th:if="${sp.tongSoLuongTon > 10}"
+                                          class="badge bg-light text-dark border fw-semibold"
                                           th:text="${sp.tongSoLuongTon} + ' cái'">50 cái</span>
-                                    <span th:if="${sp.tongSoLuongTon > 0 and sp.tongSoLuongTon <= 10}" 
-                                          class="badge bg-warning-subtle text-warning border border-warning-subtle fw-bold" 
+                                    <span th:if="${sp.tongSoLuongTon > 0 and sp.tongSoLuongTon <= 10}"
+                                          class="badge bg-light text-dark border fw-semibold"
                                           th:text="'Sắp hết: ' + ${sp.tongSoLuongTon}">5 cái</span>
-                                    <span th:if="${sp.tongSoLuongTon == 0}" 
-                                          class="badge bg-danger-subtle text-danger border border-danger-subtle fw-bold">Hết hàng (0)</span>
+                                    <span th:if="${sp.tongSoLuongTon == 0}"
+                                          class="badge bg-light text-danger border fw-semibold">Hết hàng (0)</span>
                                 </td>
                                 <td class="text-center">
                                     <!-- Nút đổi trạng thái nhanh 1-click -->
                                     <form th:action="@{'/admin/san-pham/doi-trang-thai/' + ${sp.id}}" method="post" class="d-inline">
-                                        <button type="submit" class="badge border-0 py-2 px-2"
-                                                th:classappend="${sp.trangThai == true ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-secondary-subtle text-secondary border border-secondary-subtle'}"
+                                        <button type="submit" class="badge bg-light text-dark border py-2 px-2 fw-semibold"
                                                 th:title="${sp.trangThai == true ? 'Bấm để chuyển sang Ngừng kinh doanh' : 'Bấm để chuyển sang Đang kinh doanh'}">
-                                            <i class="bi me-1" th:classappend="${sp.trangThai == true ? 'bi-check-circle-fill' : 'bi-slash-circle'}"></i>
+                                            <i class="bi me-1" th:classappend="${sp.trangThai == true ? 'bi-check-circle' : 'bi-slash-circle text-muted'}"></i>
                                             <span th:text="${sp.trangThai == true ? 'Đang kinh doanh' : 'Ngừng kinh doanh'}"></span>
                                         </button>
                                     </form>
                                 </td>
                                 <td class="text-center">
-                                    <!-- Nút quản lý Biến thể chi tiết & Thư viện ảnh -->
-                                    <a th:href="@{'/admin/san-pham/bien-the/' + ${sp.id}}" class="btn btn-sm btn-outline-info me-1" title="Quản lý Biến thể (Size/Màu) & Ảnh">
-                                        <i class="bi bi-diagram-3"></i> Biến thể
-                                    </a>
-                                    <!-- Nút Sửa -->
-                                    <a th:href="@{'/admin/san-pham/chinh-sua/' + ${sp.id}}" class="btn btn-sm btn-outline-primary me-1" title="Chỉnh sửa mẫu áo">
-                                        <i class="bi bi-pencil-square"></i>
-                                    </a>
-                                    <!-- Nút Xóa -->
-                                    <form th:action="@{'/admin/san-pham/xoa/' + ${sp.id}}" method="post" class="d-inline"
-                                          onsubmit="return confirm('Bạn có chắc chắn muốn xóa mẫu áo này?')">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa">
-                                            <i class="bi bi-trash3"></i>
-                                        </button>
-                                    </form>
+                                    <div class="d-flex justify-content-center flex-nowrap gap-1">
+                                        <!-- Nút quản lý Biến thể chi tiết & Thư viện ảnh -->
+                                        <a th:href="@{'/admin/san-pham/bien-the/' + ${sp.id}}" class="btn btn-sm btn-outline-dark text-nowrap" title="Quản lý Biến thể (Size/Màu) & Ảnh">
+                                            <i class="bi bi-diagram-3"></i> Biến thể
+                                        </a>
+                                        <!-- Nút Sửa -->
+                                        <a th:href="@{'/admin/san-pham/chinh-sua/' + ${sp.id}}" class="btn btn-sm btn-outline-secondary" title="Chỉnh sửa mẫu áo">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+                                        <!-- Nút Xóa -->
+                                        <form th:action="@{'/admin/san-pham/xoa/' + ${sp.id}}" method="post" class="d-inline"
+                                              onsubmit="return confirm('Bạn có chắc chắn muốn xóa mẫu áo này?')">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa">
+                                                <i class="bi bi-trash3"></i>
+                                            </button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         </tbody>

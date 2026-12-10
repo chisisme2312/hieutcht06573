@@ -22,6 +22,7 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, Integer> {
 
     Page<HoaDon> findByKhachHangIdOrderByNgayTaoDesc(Integer khachHangId, Pageable pageable);
     Page<HoaDon> findByKhachHangIdAndTrangThaiOrderByNgayTaoDesc(Integer khachHangId, String trangThai, Pageable pageable);
+    Page<HoaDon> findByKhachHangIdAndTrangThaiInOrderByNgayTaoDesc(Integer khachHangId, java.util.Collection<String> trangThais, Pageable pageable);
 
     @Query("SELECT h.trangThai, COUNT(h) FROM HoaDon h WHERE h.khachHang.id = :khId GROUP BY h.trangThai")
     List<Object[]> countByTrangThaiForKhachHang(@Param("khId") Integer khId);

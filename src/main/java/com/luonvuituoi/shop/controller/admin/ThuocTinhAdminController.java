@@ -229,4 +229,47 @@ public class ThuocTinhAdminController {
         }
         return "redirect:/admin/thuoc-tinh/nha-cung-cap";
     }
+
+    // 6. CỔ ÁO
+    @GetMapping("/co-ao")
+    public String danhSachCoAo(Model model) {
+        model.addAttribute("danhSach", thuocTinhService.getAllCoAo());
+        model.addAttribute("item", new CoAo());
+        model.addAttribute("isEdit", false);
+        model.addAttribute("tenThuocTinh", "Kiểu Cổ Áo");
+        model.addAttribute("duongDan", "co-ao");
+        return "admin/thuoc-tinh/co-ao";
+    }
+
+    @PostMapping("/co-ao/save")
+    public String saveCoAo(@ModelAttribute("item") CoAo coAo, RedirectAttributes ra) {
+        try {
+            thuocTinhService.saveCoAo(coAo);
+            ra.addFlashAttribute("thongBao", "Lưu kiểu cổ áo thành công!");
+        } catch (Exception e) {
+            ra.addFlashAttribute("loi", "Không thể lưu: Tên kiểu cổ áo có thể đã tồn tại!");
+        }
+        return "redirect:/admin/thuoc-tinh/co-ao";
+    }
+
+    @GetMapping("/co-ao/edit/{id}")
+    public String editCoAo(@PathVariable("id") Integer id, Model model) {
+        model.addAttribute("danhSach", thuocTinhService.getAllCoAo());
+        model.addAttribute("item", thuocTinhService.getCoAoById(id).orElse(new CoAo()));
+        model.addAttribute("isEdit", true);
+        model.addAttribute("tenThuocTinh", "Kiểu Cổ Áo");
+        model.addAttribute("duongDan", "co-ao");
+        return "admin/thuoc-tinh/co-ao";
+    }
+
+    @PostMapping("/co-ao/delete/{id}")
+    public String deleteCoAo(@PathVariable("id") Integer id, RedirectAttributes ra) {
+        try {
+            thuocTinhService.deleteCoAo(id);
+            ra.addFlashAttribute("thongBao", "Xóa kiểu cổ áo thành công!");
+        } catch (Exception e) {
+            ra.addFlashAttribute("loi", "Không thể xóa do kiểu cổ áo này đang được sử dụng!");
+        }
+        return "redirect:/admin/thuoc-tinh/co-ao";
+    }
 }

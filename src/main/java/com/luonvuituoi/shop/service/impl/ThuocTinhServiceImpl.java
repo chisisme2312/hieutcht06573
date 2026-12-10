@@ -34,7 +34,11 @@ public class ThuocTinhServiceImpl implements ThuocTinhService {
 
     @Override
     public MauSac saveMauSac(MauSac mauSac) {
-        if (mauSac.getId() == null && mauSac.getNgayTao() == null) {
+        if (mauSac.getId() != null && mauSac.getNgayTao() == null) {
+            mauSac.setNgayTao(mauSacRepository.findById(mauSac.getId())
+                    .map(MauSac::getNgayTao)
+                    .orElseGet(LocalDateTime::now));
+        } else if (mauSac.getId() == null && mauSac.getNgayTao() == null) {
             mauSac.setNgayTao(LocalDateTime.now());
         }
         if (mauSac.getTrangThai() == null) {
@@ -62,7 +66,11 @@ public class ThuocTinhServiceImpl implements ThuocTinhService {
 
     @Override
     public KichThuoc saveKichThuoc(KichThuoc kichThuoc) {
-        if (kichThuoc.getId() == null && kichThuoc.getNgayTao() == null) {
+        if (kichThuoc.getId() != null && kichThuoc.getNgayTao() == null) {
+            kichThuoc.setNgayTao(kichThuocRepository.findById(kichThuoc.getId())
+                    .map(KichThuoc::getNgayTao)
+                    .orElseGet(LocalDateTime::now));
+        } else if (kichThuoc.getId() == null && kichThuoc.getNgayTao() == null) {
             kichThuoc.setNgayTao(LocalDateTime.now());
         }
         if (kichThuoc.getTrangThai() == null) {
@@ -90,7 +98,11 @@ public class ThuocTinhServiceImpl implements ThuocTinhService {
 
     @Override
     public ChatLieu saveChatLieu(ChatLieu chatLieu) {
-        if (chatLieu.getId() == null && chatLieu.getNgayTao() == null) {
+        if (chatLieu.getId() != null && chatLieu.getNgayTao() == null) {
+            chatLieu.setNgayTao(chatLieuRepository.findById(chatLieu.getId())
+                    .map(ChatLieu::getNgayTao)
+                    .orElseGet(LocalDateTime::now));
+        } else if (chatLieu.getId() == null && chatLieu.getNgayTao() == null) {
             chatLieu.setNgayTao(LocalDateTime.now());
         }
         if (chatLieu.getTrangThai() == null) {
@@ -118,7 +130,11 @@ public class ThuocTinhServiceImpl implements ThuocTinhService {
 
     @Override
     public CoAo saveCoAo(CoAo coAo) {
-        if (coAo.getId() == null && coAo.getNgayTao() == null) {
+        if (coAo.getId() != null && coAo.getNgayTao() == null) {
+            coAo.setNgayTao(coAoRepository.findById(coAo.getId())
+                    .map(CoAo::getNgayTao)
+                    .orElseGet(LocalDateTime::now));
+        } else if (coAo.getId() == null && coAo.getNgayTao() == null) {
             coAo.setNgayTao(LocalDateTime.now());
         }
         if (coAo.getTrangThai() == null) {
@@ -146,7 +162,11 @@ public class ThuocTinhServiceImpl implements ThuocTinhService {
 
     @Override
     public LoaiSanPham saveLoaiSanPham(LoaiSanPham loaiSanPham) {
-        if (loaiSanPham.getId() == null && loaiSanPham.getNgayTao() == null) {
+        if (loaiSanPham.getId() != null && loaiSanPham.getNgayTao() == null) {
+            loaiSanPham.setNgayTao(loaiSanPhamRepository.findById(loaiSanPham.getId())
+                    .map(LoaiSanPham::getNgayTao)
+                    .orElseGet(LocalDateTime::now));
+        } else if (loaiSanPham.getId() == null && loaiSanPham.getNgayTao() == null) {
             loaiSanPham.setNgayTao(LocalDateTime.now());
         }
         if (loaiSanPham.getTrangThai() == null) {
@@ -174,7 +194,11 @@ public class ThuocTinhServiceImpl implements ThuocTinhService {
 
     @Override
     public NhaCungCap saveNhaCungCap(NhaCungCap nhaCungCap) {
-        if (nhaCungCap.getId() == null && nhaCungCap.getNgayTao() == null) {
+        if (nhaCungCap.getId() != null && nhaCungCap.getNgayTao() == null) {
+            nhaCungCap.setNgayTao(nhaCungCapRepository.findById(nhaCungCap.getId())
+                    .map(NhaCungCap::getNgayTao)
+                    .orElseGet(LocalDateTime::now));
+        } else if (nhaCungCap.getId() == null && nhaCungCap.getNgayTao() == null) {
             nhaCungCap.setNgayTao(LocalDateTime.now());
         }
         if (nhaCungCap.getTrangThai() == null) {

@@ -4,14 +4,15 @@
 </head>
 <style>
     .order-tab-btn {
-        border-radius: 8px;
-        background-color: #f1f5f9;
-        color: #475569;
+        border-radius: 7px;
+        background-color: #f8fafc;
+        color: #334155;
         border: 1px solid #e2e8f0;
         font-weight: 600;
-        font-size: 13px;
-        padding: 8px 16px;
-        transition: all 0.2s ease;
+        font-size: 12px;
+        padding: 6px 10px;
+        white-space: nowrap;
+        transition: all 0.15s ease;
     }
     .order-tab-btn:hover {
         background-color: #e2e8f0;
@@ -97,26 +98,65 @@
                 <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
             </div>
 
-            <!-- Thanh Tabs Trạng Thái Đơn Hàng -->
-            <div class="d-flex flex-wrap gap-2 mb-4">
-                <a th:href="@{/admin/qldhdh}" class="btn order-tab-btn" th:classappend="${trangThaiHienTai == null} ? 'active' : ''">
-                    📋 Tất Cả Đơn <span class="badge bg-light text-dark ms-1" th:text="${tongTatCa}">0</span>
+            <!-- Thanh Tabs Trạng Thái Đơn Hàng (Gọn 1 hàng, đồng màu) -->
+            <div class="d-flex flex-wrap gap-1 mb-3">
+                <a th:href="@{/admin/qldhdh}" class="btn order-tab-btn" th:classappend="${trangThaiHienTai == null or trangThaiHienTai == ''} ? 'active' : ''">
+                    Tất cả <span class="badge bg-light text-dark border ms-1" th:text="${tongTatCa}">0</span>
                 </a>
                 <a th:href="@{/admin/qldhdh(trangThai='Chờ xác nhận')}" class="btn order-tab-btn" th:classappend="${trangThaiHienTai == 'Chờ xác nhận'} ? 'active' : ''">
-                    ⏳ Chờ Xác Nhận <span class="badge bg-warning text-dark ms-1" th:text="${soChoXacNhan}">0</span>
+                    Chờ xác nhận <span class="badge bg-light text-dark border ms-1" th:text="${soChoXacNhan}">0</span>
                 </a>
                 <a th:href="@{/admin/qldhdh(trangThai='Đã xác nhận')}" class="btn order-tab-btn" th:classappend="${trangThaiHienTai == 'Đã xác nhận'} ? 'active' : ''">
-                    ✅ Đã Xác Nhận <span class="badge bg-primary text-white ms-1" th:text="${soDaXacNhan}">0</span>
+                    Đã xác nhận <span class="badge bg-light text-dark border ms-1" th:text="${soDaXacNhan}">0</span>
                 </a>
                 <a th:href="@{/admin/qldhdh(trangThai='Đang giao hàng')}" class="btn order-tab-btn" th:classappend="${trangThaiHienTai == 'Đang giao hàng'} ? 'active' : ''">
-                    🚚 Đang Giao Hàng <span class="badge bg-info text-dark ms-1" th:text="${soDangGiao}">0</span>
+                    Đang giao <span class="badge bg-light text-dark border ms-1" th:text="${soDangGiao}">0</span>
                 </a>
                 <a th:href="@{/admin/qldhdh(trangThai='Đã hoàn thành')}" class="btn order-tab-btn" th:classappend="${trangThaiHienTai == 'Đã hoàn thành'} ? 'active' : ''">
-                    🎉 Hoàn Thành <span class="badge bg-success text-white ms-1" th:text="${soHoanThanh}">0</span>
+                    Hoàn thành <span class="badge bg-light text-dark border ms-1" th:text="${soHoanThanh}">0</span>
                 </a>
                 <a th:href="@{/admin/qldhdh(trangThai='Đã hủy')}" class="btn order-tab-btn" th:classappend="${trangThaiHienTai == 'Đã hủy'} ? 'active' : ''">
-                    ❌ Đã Hủy <span class="badge bg-danger text-white ms-1" th:text="${soDaHuy}">0</span>
+                    Đã hủy <span class="badge bg-light text-dark border ms-1" th:text="${soDaHuy}">0</span>
                 </a>
+                <a th:href="@{/admin/qldhdh(trangThai='Yêu cầu trả hàng')}" class="btn order-tab-btn" th:classappend="${trangThaiHienTai == 'Yêu cầu trả hàng'} ? 'active' : ''">
+                    Trả hàng <span class="badge bg-light text-dark border ms-1" th:text="${soYeuCauTraHang}">0</span>
+                </a>
+                <a th:href="@{/admin/qldhdh(trangThai='Đã hoàn tiền')}" class="btn order-tab-btn" th:classappend="${trangThaiHienTai == 'Đã hoàn tiền'} ? 'active' : ''">
+                    Hoàn tiền <span class="badge bg-light text-dark border ms-1" th:text="${soDaHoanTien}">0</span>
+                </a>
+            </div>
+
+            <!-- Thanh Bộ Lọc Tìm Kiếm -->
+            <div class="card card-custom p-3 mb-3">
+                <form th:action="@{/admin/qldhdh}" method="get" class="row g-2 align-items-end">
+                    <input type="hidden" name="trangThai" th:value="${trangThaiHienTai}">
+                    <div class="col-12 col-md-4 col-lg-3">
+                        <label class="form-label small fw-semibold text-secondary mb-1">Tìm mã đơn / Khách / SĐT</label>
+                        <input type="text" name="keyword" class="form-control form-control-sm" th:value="${keyword}" placeholder="Nhập mã ONL, tên, SĐT...">
+                    </div>
+                    <div class="col-6 col-md-4 col-lg-2">
+                        <label class="form-label small fw-semibold text-secondary mb-1">Thanh toán</label>
+                        <select name="phuongThuc" class="form-select form-select-sm">
+                            <option value="">-- Tất cả --</option>
+                            <option value="TIEN_MAT" th:selected="${selectedPhuongThuc == 'TIEN_MAT'}">COD / Tiền mặt</option>
+                            <option value="CHUYEN_KHOAN" th:selected="${selectedPhuongThuc == 'CHUYEN_KHOAN'}">Chuyển khoản</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-4 col-lg-2" style="min-width: 140px;">
+                        <label class="form-label small fw-semibold text-secondary mb-1">Từ ngày</label>
+                        <input type="date" name="tuNgay" class="form-control form-control-sm" th:value="${tuNgay}">
+                    </div>
+                    <div class="col-6 col-md-4 col-lg-2" style="min-width: 140px;">
+                        <label class="form-label small fw-semibold text-secondary mb-1">Đến ngày</label>
+                        <input type="date" name="denNgay" class="form-control form-control-sm" th:value="${denNgay}">
+                    </div>
+                    <div class="col-6 col-md-8 col-lg-3 d-flex gap-2 justify-content-lg-end">
+                        <button type="submit" class="btn btn-danger btn-sm fw-semibold px-3">
+                            <i class="bi bi-funnel me-1"></i> Lọc
+                        </button>
+                        <a th:href="@{/admin/qldhdh(trangThai=${trangThaiHienTai})}" class="btn btn-outline-secondary btn-sm">Xóa lọc</a>
+                    </div>
+                </form>
             </div>
 
             <!-- Bảng Danh Sách Đơn Hàng -->
@@ -157,8 +197,7 @@
                                 <span class="fw-bold text-danger" th:text="${hd.tongTien != null ? #numbers.formatDecimal(hd.tongTien, 0, 'COMMA', 0, 'POINT') + ' đ' : '0 đ'}"></span>
                             </td>
                             <td>
-                                <span class="badge rounded-pill" 
-                                      th:classappend="${hd.phuongThucThanhToan ? 'bg-primary-subtle text-primary border border-primary-subtle' : 'bg-secondary-subtle text-secondary border border-secondary-subtle'}"
+                                <span class="badge rounded-pill bg-light text-dark border fw-semibold"
                                       th:text="${hd.phuongThucThanhToan ? 'Chuyển khoản' : 'COD / Tiền mặt'}">
                                 </span>
                             </td>
@@ -166,13 +205,12 @@
                                 <div class="text-truncate text-secondary small" style="max-width: 180px;" th:title="${hd.diaChiGiaoHang}" th:text="${hd.diaChiGiaoHang != null ? hd.diaChiGiaoHang : 'Tại cửa hàng'}"></div>
                             </td>
                             <td>
-                                <span class="badge px-2 py-1 fw-semibold"
-                                      th:classappend="${hd.trangThai == 'Chờ xác nhận' ? 'bg-warning text-dark' : 
-                                                       (hd.trangThai == 'Đã xác nhận' ? 'bg-primary text-white' : 
-                                                       (hd.trangThai == 'Đang giao hàng' ? 'bg-info text-dark' : 
-                                                       (hd.trangThai == 'Đã hoàn thành' ? 'bg-success text-white' : 'bg-danger text-white')))}"
+                                <span class="badge px-2 py-1 fw-semibold bg-light text-dark border"
                                       th:text="${hd.trangThai}">
                                 </span>
+                                <div th:if="${hd.trangThai == 'Đã hoàn thành' and hd.ngayHoanThanh != null}" class="text-success mt-1" style="font-size: 11px;">
+                                    <i class="bi bi-check2-all"></i> <span th:text="${#temporals.format(hd.ngayHoanThanh, 'dd/MM/yyyy HH:mm')}"></span>
+                                </div>
                                 <div th:if="${hd.trangThai == 'Đã hủy' and hd.lyDoHuy != null}" class="text-danger mt-1" style="font-size: 11px; max-width: 160px;">
                                     <span th:text="'Lý do: ' + ${hd.lyDoHuy}"></span>
                                 </div>

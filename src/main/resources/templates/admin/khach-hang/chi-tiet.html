@@ -88,8 +88,7 @@
                                     <td th:text="${#temporals.format(hd.ngayTao, 'dd/MM/yyyy HH:mm')}"></td>
                                     <td class="fw-bold text-dark" th:text="${#numbers.formatDecimal(hd.tongTien, 0, 'COMMA', 0, 'POINT') + 'đ'}"></td>
                                     <td>
-                                        <span th:if="${hd.hinhThucMuaHang == true}" class="badge bg-primary-subtle text-primary">Tại Quầy POS</span>
-                                        <span th:unless="${hd.hinhThucMuaHang == true}" class="badge bg-info-subtle text-info">Online</span>
+                                        <span class="badge bg-light text-dark border fw-semibold" th:text="${hd.hinhThucMuaHang == true ? 'Tại Quầy POS' : 'Online'}"></span>
                                     </td>
                                     <td>
                                         <span class="badge bg-secondary-subtle text-dark" th:text="${hd.trangThai}"></span>

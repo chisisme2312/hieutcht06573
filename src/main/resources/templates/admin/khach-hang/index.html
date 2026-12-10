@@ -80,14 +80,14 @@
                             <td class="fw-semibold text-secondary" th:text="${kh.soDienThoai}">0989xxxxxx</td>
                             <td class="text-muted" th:text="${kh.email != null ? kh.email : '-'}">email@example.com</td>
                             <td>
-                                <span th:if="${kh.gioiTinh == true}" class="badge bg-info-subtle text-info border border-info-subtle">Nam</span>
-                                <span th:if="${kh.gioiTinh == false}" class="badge bg-danger-subtle text-danger border border-danger-subtle">Nữ</span>
+                                <span th:if="${kh.gioiTinh == true}" class="badge bg-light text-dark border fw-semibold">Nam</span>
+                                <span th:if="${kh.gioiTinh == false}" class="badge bg-light text-dark border fw-semibold">Nữ</span>
                                 <span th:if="${kh.gioiTinh == null}" class="text-muted">-</span>
                             </td>
                             <td class="text-muted" style="font-size: 13px;" th:text="${#temporals.format(kh.ngayTao, 'dd/MM/yyyy')}">11/10/2026</td>
                             <td class="text-center">
-                                <span th:if="${kh.trangThai == true}" class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">Hoạt động</span>
-                                <span th:unless="${kh.trangThai == true}" class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">Bị khóa</span>
+                                <span th:if="${kh.trangThai == true}" class="badge bg-light text-dark border fw-semibold px-2 py-1">Hoạt động</span>
+                                <span th:unless="${kh.trangThai == true}" class="badge bg-light text-danger border fw-semibold px-2 py-1">Bị khóa</span>
                             </td>
                             <td class="text-center">
                                 <div class="d-flex justify-content-center gap-1">

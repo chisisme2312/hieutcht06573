@@ -568,6 +568,13 @@
                         <span class="price-current text-muted">Liên hệ</span>
                     </div>
 
+                    <!-- Điểm đánh giá trung bình (nếu có) -->
+                    <div class="small mb-2" th:if="${sp.soLuotDanhGia != null and sp.soLuotDanhGia > 0}">
+                        <i class="bi bi-star-fill text-warning"></i>
+                        <span class="fw-bold text-dark" th:text="${sp.diemDanhGiaTrungBinh}">5.0</span>
+                        <span class="text-muted" th:text="'(' + ${sp.soLuotDanhGia} + ')'">(10)</span>
+                    </div>
+
                     <!-- Thuộc tính nhỏ (Chất liệu, Loại áo) -->
                     <div class="mb-3">
                         <span class="variant-pill" th:if="${sp.tenChatLieu != null}" th:text="${sp.tenChatLieu}">Cotton 100%</span>

@@ -15,10 +15,12 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
@@ -56,43 +58,104 @@ public class AdminDashboardController {
         private int tonKho;
     }
 
+    /**
+     * Tính doanh thu thuần của 1 hóa đơn (KHÔNG tính phí giao hàng/tiền ship, bỏ qua đơn đã hủy hoặc đã hoàn tiền).
+     */
+    private BigDecimal calcNetRevenue(HoaDon h) {
+        if (h == null || h.getTrangThai() == null) return BigDecimal.ZERO;
+        String tt = h.getTrangThai().toLowerCase(Locale.ROOT);
+        if (tt.contains("hủy") || tt.contains("hoàn tiền")) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal tong = h.getTongTien() != null ? h.getTongTien() : BigDecimal.ZERO;
+        BigDecimal ship = h.getPhiGiaoHang() != null ? h.getPhiGiaoHang() : BigDecimal.ZERO;
+        return tong.subtract(ship).max(BigDecimal.ZERO);
+    }
+
     @GetMapping
-    public String dashboard(Model model) {
+    public String dashboard(
+            @RequestParam(value = "tuNgay", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate tuNgay,
+            @RequestParam(value = "denNgay", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate denNgay,
+            @RequestParam(value = "preset", required = false) String preset,
+            Model model) {
+        LocalDate now = LocalDate.now();
+        String activePreset = (preset != null && !preset.isBlank()) ? preset : "";
+        if ("hom-nay".equals(activePreset)) {
+            tuNgay = now;
+            denNgay = now;
+        } else if ("7-ngay".equals(activePreset)) {
+            tuNgay = now.minusDays(6);
+            denNgay = now;
+        } else if ("thang-nay".equals(activePreset)) {
+            tuNgay = now.withDayOfMonth(1);
+            denNgay = now;
+        } else if ("nam-nay".equals(activePreset)) {
+            tuNgay = now.withDayOfYear(1);
+            denNgay = now;
+        } else if (tuNgay == null && denNgay == null) {
+            activePreset = "thang-nay";
+            tuNgay = now.withDayOfMonth(1);
+            denNgay = now;
+        } else {
+            if (tuNgay == null) tuNgay = denNgay.withDayOfMonth(1);
+            if (denNgay == null) denNgay = now;
+            if (tuNgay.isAfter(denNgay)) {
+                LocalDate tmp = tuNgay;
+                tuNgay = denNgay;
+                denNgay = tmp;
+            }
+            activePreset = "custom";
+        }
+
+        final LocalDate filterStart = tuNgay;
+        final LocalDate filterEnd = denNgay;
+
         List<HoaDon> allHoaDon = hoaDonRepository.findAll();
         List<SanPhamChiTiet> allChiTiet = sanPhamChiTietRepository.findAll();
         List<SanPham> allSanPham = sanPhamRepository.findAll();
         long totalCustomers = khachHangRepository.count();
 
-        // 1. Thống kê số lượng đơn và trạng thái
-        long soDonHoanThanh = allHoaDon.stream()
+        // Lọc danh sách hóa đơn trong khoảng thời gian đã chọn
+        List<HoaDon> filteredHoaDon = allHoaDon.stream()
+                .filter(h -> h.getNgayTao() != null)
+                .filter(h -> {
+                    LocalDate d = h.getNgayTao().toLocalDate();
+                    return !d.isBefore(filterStart) && !d.isAfter(filterEnd);
+                })
+                .collect(Collectors.toList());
+
+        // 1. Thống kê số lượng đơn và trạng thái trong kỳ lọc
+        long soDonHoanThanh = filteredHoaDon.stream()
                 .filter(h -> h.getTrangThai() != null && h.getTrangThai().contains("hoàn thành"))
                 .count();
 
-        long soDonDangGiao = allHoaDon.stream()
+        long soDonDangGiao = filteredHoaDon.stream()
                 .filter(h -> h.getTrangThai() != null && h.getTrangThai().contains("Đang giao"))
                 .count();
 
-        long soDonChoXuLy = allHoaDon.stream()
+        long soDonChoXuLy = filteredHoaDon.stream()
                 .filter(h -> h.getTrangThai() != null && (h.getTrangThai().contains("Chờ") || h.getTrangThai().contains("chờ")))
                 .count();
 
-        long soDonHuy = allHoaDon.stream()
+        long soDonHuy = filteredHoaDon.stream()
                 .filter(h -> h.getTrangThai() != null && h.getTrangThai().contains("hủy"))
                 .count();
 
-        long tongSoDon = allHoaDon.size();
+        long tongSoDon = filteredHoaDon.size();
 
-        // 2. Thống kê Doanh thu (Tính trên các đơn Đã hoàn thành hoặc tất cả đơn trừ Đã hủy)
+        // 2. Thống kê Doanh thu thuần (KHÔNG tính phí giao hàng)
         BigDecimal tongDoanhThu = allHoaDon.stream()
-                .filter(h -> h.getTrangThai() != null && !h.getTrangThai().contains("hủy"))
-                .map(h -> h.getTongTien() != null ? h.getTongTien() : BigDecimal.ZERO)
+                .map(this::calcNetRevenue)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        LocalDate now = LocalDate.now();
-        BigDecimal doanhThuThangNay = allHoaDon.stream()
-                .filter(h -> h.getNgayTao() != null && h.getNgayTao().getMonth() == now.getMonth() && h.getNgayTao().getYear() == now.getYear())
-                .filter(h -> h.getTrangThai() != null && !h.getTrangThai().contains("hủy"))
-                .map(h -> h.getTongTien() != null ? h.getTongTien() : BigDecimal.ZERO)
+        BigDecimal doanhThuThangNay = filteredHoaDon.stream()
+                .map(this::calcNetRevenue)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal tongPhiShipTrongKy = filteredHoaDon.stream()
+                .filter(h -> h.getTrangThai() != null && !h.getTrangThai().toLowerCase(Locale.ROOT).contains("hủy")
+                        && !h.getTrangThai().toLowerCase(Locale.ROOT).contains("hoàn tiền"))
+                .map(h -> h.getPhiGiaoHang() != null ? h.getPhiGiaoHang() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         // 3. Tồn kho và Cảnh báo
@@ -169,39 +232,38 @@ public class AdminDashboardController {
                 .limit(5)
                 .collect(Collectors.toList());
 
-        // 6. Dữ liệu Biểu đồ (7 ngày gần nhất)
+        // 6. Dữ liệu Biểu đồ theo khoảng ngày đã lọc (tối đa 31 ngày gần nhất trong khoảng lọc, KHÔNG tính ship)
         List<String> last7DaysLabels = new ArrayList<>();
         List<Long> last7DaysRevenue = new ArrayList<>();
         List<Integer> last7DaysOrders = new ArrayList<>();
         DateTimeFormatter dayFormatter = DateTimeFormatter.ofPattern("dd/MM");
 
-        for (int i = 6; i >= 0; i--) {
-            LocalDate date = now.minusDays(i);
+        LocalDate chartStart = filterStart.isBefore(filterEnd.minusDays(30)) ? filterEnd.minusDays(30) : filterStart;
+        for (LocalDate date = chartStart; !date.isAfter(filterEnd); date = date.plusDays(1)) {
             String label = date.format(dayFormatter);
             last7DaysLabels.add(label);
 
-            List<HoaDon> ordersOnDay = allHoaDon.stream()
-                    .filter(h -> h.getNgayTao() != null && h.getNgayTao().toLocalDate().isEqual(date))
+            final LocalDate targetDate = date;
+            List<HoaDon> ordersOnDay = filteredHoaDon.stream()
+                    .filter(h -> h.getNgayTao() != null && h.getNgayTao().toLocalDate().isEqual(targetDate))
                     .collect(Collectors.toList());
 
             long revenue = ordersOnDay.stream()
-                    .filter(h -> h.getTrangThai() != null && !h.getTrangThai().contains("hủy"))
-                    .mapToLong(h -> h.getTongTien() != null ? h.getTongTien().longValue() : 0L)
+                    .mapToLong(h -> calcNetRevenue(h).longValue())
                     .sum();
 
             last7DaysRevenue.add(revenue);
             last7DaysOrders.add(ordersOnDay.size());
         }
 
-        // 7. Dữ liệu Biểu đồ (12 Tháng của năm 2026)
+        // 7. Dữ liệu Biểu đồ (12 Tháng của năm hiện tại, KHÔNG tính ship)
         List<String> monthLabels = List.of("T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12");
         List<Long> monthRevenue = new ArrayList<>();
         for (int m = 1; m <= 12; m++) {
             final int month = m;
             long rev = allHoaDon.stream()
                     .filter(h -> h.getNgayTao() != null && h.getNgayTao().getYear() == now.getYear() && h.getNgayTao().getMonthValue() == month)
-                    .filter(h -> h.getTrangThai() != null && !h.getTrangThai().contains("hủy"))
-                    .mapToLong(h -> h.getTongTien() != null ? h.getTongTien().longValue() : 0L)
+                    .mapToLong(h -> calcNetRevenue(h).longValue())
                     .sum();
             monthRevenue.add(rev);
         }
@@ -221,6 +283,10 @@ public class AdminDashboardController {
         // Đẩy toàn bộ dữ liệu ra Model
         model.addAttribute("tongDoanhThuStr", CURRENCY_FORMAT.format(tongDoanhThu) + " đ");
         model.addAttribute("doanhThuThangNayStr", CURRENCY_FORMAT.format(doanhThuThangNay) + " đ");
+        model.addAttribute("tongPhiShipStr", CURRENCY_FORMAT.format(tongPhiShipTrongKy) + " đ");
+        model.addAttribute("tuNgay", filterStart);
+        model.addAttribute("denNgay", filterEnd);
+        model.addAttribute("activePreset", activePreset);
         model.addAttribute("tongSoDon", tongSoDon);
         model.addAttribute("soDonHoanThanh", soDonHoanThanh);
         model.addAttribute("soDonDangGiao", soDonDangGiao);

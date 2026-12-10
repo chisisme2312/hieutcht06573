@@ -4,6 +4,15 @@
 <head th:replace="~{admin/layout :: admin_head('Bán hàng tại quầy - POS')}">
     <title>Bán hàng tại quầy</title>
 </head>
+<style>
+    @media (min-width: 992px) {
+        .pos-col-scroll {
+            height: calc(100vh - 175px);
+            overflow-y: auto;
+            padding-right: 6px;
+        }
+    }
+</style>
 
 <body>
 <div class="container-fluid">
@@ -12,7 +21,7 @@
         <!-- SIDEBAR -->
         <div th:replace="~{admin/layout :: admin_sidebar('pos')}"></div>
 
-        <main class="col-md-10 ms-sm-auto px-md-4 py-4">
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
             <div th:replace="~{admin/layout :: admin_topbar('Bán Hàng Tại Quầy (POS)')}"></div>
 
             <!-- TIÊU ĐỀ -->
@@ -86,7 +95,7 @@
                 <div class="row g-4">
 
                     <!-- CỘT TRÁI: SẢN PHẨM VÀ GIỎ HÀNG -->
-                    <div class="col-lg-8">
+                    <div class="col-lg-8 pos-col-scroll" id="posLeftCol">
 
                         <!-- THÔNG TIN HÓA ĐƠN -->
                         <div class="card shadow-sm mb-4">
@@ -236,19 +245,43 @@
                             </div>
                         </div>
 
-                        <!-- 2. DANH SÁCH SẢN PHẨM (CÓ PHÂN TRANG VÀ TÌM KIẾM) -->
+                        <!-- 2. DANH SÁCH SẢN PHẨM (CÓ PHÂN TRANG VÀ LỌC ĐA TIÊU CHÍ) -->
                         <div class="card shadow-sm mb-4">
-                            <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2 py-3">
-                                <h5 class="fw-bold mb-0">
-                                    <i class="bi bi-grid-3x3-gap me-2"></i>Danh sách sản phẩm
-                                </h5>
-
-                                <input type="text"
-                                       id="searchProduct"
-                                       class="form-control form-control-sm"
-                                       style="max-width: 260px"
-                                       placeholder="Tìm tên, mã, màu, size..."
-                                       oninput="handleProductSearch()">
+                            <div class="card-header bg-white py-3">
+                                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                                    <h5 class="fw-bold mb-0">
+                                        <i class="bi bi-grid-3x3-gap me-2"></i>Danh sách sản phẩm
+                                    </h5>
+                                    <input type="text"
+                                           id="searchProduct"
+                                           class="form-control form-control-sm"
+                                           style="max-width: 240px"
+                                           placeholder="Tìm tên, mã, màu, size..."
+                                           oninput="handleProductSearch()">
+                                </div>
+                                <div class="row g-2 align-items-center">
+                                    <div class="col-6 col-sm-3">
+                                        <select id="filterPosColor" class="form-select form-select-sm" onchange="handleProductSearch()">
+                                            <option value="">Tất cả màu</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-6 col-sm-3">
+                                        <select id="filterPosSize" class="form-select form-select-sm" onchange="handleProductSearch()">
+                                            <option value="">Tất cả size</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-8 col-sm-4">
+                                        <select id="filterPosPrice" class="form-select form-select-sm" onchange="handleProductSearch()">
+                                            <option value="">Tất cả mức giá</option>
+                                            <option value="duoi-200">Dưới 200.000đ</option>
+                                            <option value="200-350">200.000đ - 350.000đ</option>
+                                            <option value="tren-350">Trên 350.000đ</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-4 col-sm-2">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm w-100" onclick="resetPosProductFilters()">Xóa lọc</button>
+                                    </div>
+                                </div>
                             </div>
 
                             <div class="card-body">
@@ -271,6 +304,9 @@
                                         <th:block th:each="ct : ${sp.danhSachChiTiet}">
 
                                             <div class="col-md-4 product-card"
+                                                 th:data-mau="${ct.mauSac != null ? ct.mauSac.tenMauSac : ''}"
+                                                 th:data-size="${ct.kichThuoc != null ? ct.kichThuoc.tenKichThuoc : ''}"
+                                                 th:data-gia="${ct.giaBan != null ? ct.giaBan.longValue() : 0}"
                                                  th:if="${ct.trangThai == true
                                                     and ct.soLuongTon != null
                                                     and ct.soLuongTon > 0}">
@@ -349,7 +385,7 @@
                     </div>
 
                     <!-- CỘT PHẢI: KHÁCH HÀNG, VOUCHER, THANH TOÁN -->
-                    <div class="col-lg-4">
+                    <div class="col-lg-4 pos-col-scroll" id="posRightCol">
 
                         <!-- KHÁCH HÀNG -->
                         <div class="card shadow-sm mb-4">
@@ -561,7 +597,38 @@
     let currentPage = 1;
     let matchingCards = [];
 
+    function initProductFilters() {
+        const allCards = Array.from(document.querySelectorAll(".product-card"));
+        const colors = new Set();
+        const sizes = new Set();
+        allCards.forEach(c => {
+            const m = (c.dataset.mau || "").trim();
+            const s = (c.dataset.size || "").trim();
+            if (m) colors.add(m);
+            if (s) sizes.add(s);
+        });
+        const selColor = document.getElementById("filterPosColor");
+        const selSize = document.getElementById("filterPosSize");
+        if (selColor) {
+            Array.from(colors).sort().forEach(m => {
+                const opt = document.createElement("option");
+                opt.value = m;
+                opt.textContent = m;
+                selColor.appendChild(opt);
+            });
+        }
+        if (selSize) {
+            Array.from(sizes).forEach(s => {
+                const opt = document.createElement("option");
+                opt.value = s;
+                opt.textContent = s;
+                selSize.appendChild(opt);
+            });
+        }
+    }
+
     function initProductPagination() {
+        initProductFilters();
         const allCards = Array.from(document.querySelectorAll(".product-card"));
         matchingCards = allCards;
         
@@ -576,16 +643,40 @@
     function handleProductSearch() {
         const input = document.getElementById("searchProduct");
         const keyword = input ? input.value.toLowerCase().trim() : "";
+        const selColor = (document.getElementById("filterPosColor")?.value || "").trim();
+        const selSize = (document.getElementById("filterPosSize")?.value || "").trim();
+        const selPrice = (document.getElementById("filterPosPrice")?.value || "").trim();
         const allCards = Array.from(document.querySelectorAll(".product-card"));
 
         matchingCards = allCards.filter(card => {
             const text = card.innerText.toLowerCase();
-            return text.includes(keyword);
+            if (keyword && !text.includes(keyword)) return false;
+            if (selColor && (card.dataset.mau || "") !== selColor) return false;
+            if (selSize && (card.dataset.size || "") !== selSize) return false;
+            if (selPrice) {
+                const price = Number(card.dataset.gia || 0);
+                if (selPrice === "duoi-200" && price >= 200000) return false;
+                if (selPrice === "200-350" && (price < 200000 || price > 350000)) return false;
+                if (selPrice === "tren-350" && price <= 350000) return false;
+            }
+            return true;
         });
 
         currentPage = 1;
         sessionStorage.setItem("pos_product_page", "1");
         renderPage();
+    }
+
+    function resetPosProductFilters() {
+        const s = document.getElementById("searchProduct");
+        const c = document.getElementById("filterPosColor");
+        const sz = document.getElementById("filterPosSize");
+        const p = document.getElementById("filterPosPrice");
+        if (s) s.value = "";
+        if (c) c.value = "";
+        if (sz) sz.value = "";
+        if (p) p.value = "";
+        handleProductSearch();
     }
 
     function filterProducts() {
@@ -700,8 +791,12 @@
 
     function savePosScrollState() {
         try {
+            const leftCol = document.getElementById("posLeftCol");
+            const rightCol = document.getElementById("posRightCol");
             sessionStorage.setItem("pos_scroll_state", JSON.stringify({
                 y: window.scrollY || window.pageYOffset || 0,
+                leftY: leftCol ? leftCol.scrollTop : 0,
+                rightY: rightCol ? rightCol.scrollTop : 0,
                 page: typeof currentPage === "number" ? currentPage : 1
             }));
         } catch (e) {}
@@ -728,6 +823,10 @@
                 if (state && typeof state.page === "number" && state.page > 1 && typeof goToPage === "function") {
                     goToPage(state.page);
                 }
+                const leftCol = document.getElementById("posLeftCol");
+                const rightCol = document.getElementById("posRightCol");
+                if (leftCol && typeof state.leftY === "number") leftCol.scrollTop = state.leftY;
+                if (rightCol && typeof state.rightY === "number") rightCol.scrollTop = state.rightY;
                 if (state && typeof state.y === "number") {
                     requestAnimationFrame(() => window.scrollTo({ top: state.y, behavior: "instant" }));
                 }

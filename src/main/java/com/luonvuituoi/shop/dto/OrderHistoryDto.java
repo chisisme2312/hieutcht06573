@@ -28,7 +28,19 @@ public class OrderHistoryDto {
     private LocalDateTime ngayHuy;
     private String nguoiHuy;
     private Boolean canHoanTien;
+    private LocalDateTime ngayHoanThanh;
     private boolean coTheHuy;
+    private boolean coTheNhanHang;
+    private boolean coTheDanhGia;
+    private boolean coTheYeuCauTraHang;
+    private String maYeuCauTraHang;
+    private String trangThaiTraHang;
+    private String lyDoTraHang;
+    private String huongXuLyTraHang;
+    private String ghiChuAdminTraHang;
+    private BigDecimal soTienHoanTraHang;
+    private LocalDateTime ngayTaoTraHang;
+    private LocalDateTime ngayXuLyTraHang;
     private List<OrderItemDto> items;
 
     @Data

@@ -49,6 +49,7 @@ public class SanPham {
     private LocalDateTime ngayTao;
 
     @OneToMany(mappedBy = "sanPham", cascade = CascadeType.ALL)
+    @OrderBy("id ASC")
     private java.util.Set<Anh> danhSachAnh;
 
     @OneToMany(mappedBy = "sanPham", cascade = CascadeType.ALL)

@@ -52,6 +52,11 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
     }
 
     @Override
+    public Optional<Anh> getAnhById(Integer id) {
+        return anhRepository.findById(id);
+    }
+
+    @Override
     public Anh saveAnh(Anh anh) {
         if (anh.getId() == null && anh.getNgayTao() == null) {
             anh.setNgayTao(LocalDateTime.now());

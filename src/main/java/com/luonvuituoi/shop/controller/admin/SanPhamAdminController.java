@@ -3,6 +3,7 @@ package com.luonvuituoi.shop.controller.admin;
 import com.luonvuituoi.shop.entity.Anh;
 import com.luonvuituoi.shop.entity.SanPham;
 import com.luonvuituoi.shop.entity.SanPhamChiTiet;
+import com.luonvuituoi.shop.service.FileStorageService;
 import com.luonvuituoi.shop.service.SanPhamChiTietService;
 import com.luonvuituoi.shop.service.SanPhamService;
 import com.luonvuituoi.shop.service.ThuocTinhService;
@@ -14,8 +15,10 @@ import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
@@ -32,6 +35,7 @@ public class SanPhamAdminController {
     private final SanPhamChiTietService sanPhamChiTietService;
     private final ThuocTinhService thuocTinhService;
     private final DatabaseFontFixer databaseFontFixer;
+    private final FileStorageService fileStorageService;
 
     // Tự động làm sạch dấu phẩy, chấm, khoảng cách khi bind dữ liệu sang BigDecimal (Giá tiền)
     @InitBinder
@@ -65,6 +69,8 @@ public class SanPhamAdminController {
                                   @RequestParam(value = "page", defaultValue = "0") int page,
                                   @RequestParam(value = "size", defaultValue = "8") int size,
                                   Model model) {
+        page = Math.max(0, page);
+        size = Math.min(100, Math.max(1, size));
         Page<SanPham> pageSanPham = sanPhamService.filterSanPham(keyword, loaiSanPhamId, trangThai, page, size);
 
         model.addAttribute("pageSanPham", pageSanPham);
@@ -268,8 +274,9 @@ public class SanPhamAdminController {
         return "admin/san-pham/form";
     }
 
-    // 4. Lưu / Cập nhật mẫu áo
+    // 4. Lưu / Cập nhật mẫu áo (kèm upload tối đa 8 ảnh trong cùng transaction)
     @PostMapping("/luu")
+    @Transactional(rollbackFor = Exception.class)
     public String luuSanPham(@ModelAttribute("sanPham") SanPham sanPham,
                              @RequestParam(value = "mauSacIds", required = false) List<Integer> mauSacIds,
                              @RequestParam(value = "kichThuocIds", required = false) List<Integer> kichThuocIds,
@@ -281,7 +288,9 @@ public class SanPhamAdminController {
                              @RequestParam(value = "customVariantGiaBan", required = false) List<String> customVariantGiaBans,
                              @RequestParam(value = "customVariantGiaGoc", required = false) List<String> customVariantGiaGocs,
                              @RequestParam(value = "customVariantSoLuongTon", required = false) List<Integer> customVariantSoLuongTons,
+                             @RequestParam(value = "anhFiles", required = false) List<MultipartFile> anhFiles,
                              RedirectAttributes ra) {
+        List<String> uploadedUrls = new ArrayList<>();
         try {
             if (sanPham.getMaSanPham() == null || sanPham.getMaSanPham().trim().isEmpty()) {
                 ra.addFlashAttribute("loi", "Mã sản phẩm không được để trống!");
@@ -294,8 +303,8 @@ public class SanPhamAdminController {
             sanPham.setMaSanPham(sanPham.getMaSanPham().trim());
             sanPham.setTenSanPham(sanPham.getTenSanPham().trim());
 
-            // Đảm bảo coAo luôn có giá trị hợp lệ để không bị lỗi NOT NULL trong CSDL
-            if (sanPham.getCoAo() == null || sanPham.getCoAo().getId() == null) {
+            // Chỉ gán cổ áo mặc định khi thêm mới (hoặc khi sản phẩm cũ chưa có cổ áo)
+            if (sanPham.getId() == null && (sanPham.getCoAo() == null || sanPham.getCoAo().getId() == null)) {
                 var listCoAo = thuocTinhService.getAllCoAo();
                 if (!listCoAo.isEmpty()) {
                     sanPham.setCoAo(listCoAo.get(0));
@@ -325,6 +334,10 @@ public class SanPhamAdminController {
                 }
             }
 
+            // Lưu file ảnh vật lý trước nếu có upload (validate định dạng, dung lượng <= 5MB, tối đa 8 ảnh)
+            uploadedUrls = fileStorageService.storeImages(anhFiles, "san-pham", 8);
+
+            SanPham savedProduct = null;
             if (sanPham.getId() != null) {
                 var spCuOpt = sanPhamService.getById(sanPham.getId());
                 if (spCuOpt.isPresent()) {
@@ -338,10 +351,15 @@ public class SanPhamAdminController {
                     
                     boolean trangThaiMoi = Boolean.TRUE.equals(sanPham.getTrangThai());
                     spCu.setTrangThai(trangThaiMoi);
-                    if (sanPham.getCoAo() != null) {
+                    if (sanPham.getCoAo() != null && sanPham.getCoAo().getId() != null) {
                         spCu.setCoAo(sanPham.getCoAo());
+                    } else if (spCu.getCoAo() == null) {
+                        var listCoAo = thuocTinhService.getAllCoAo();
+                        if (!listCoAo.isEmpty()) {
+                            spCu.setCoAo(listCoAo.get(0));
+                        }
                     }
-                    sanPhamService.save(spCu);
+                    savedProduct = sanPhamService.save(spCu);
 
                     // Đồng bộ trạng thái mẫu áo sang tất cả biến thể con
                     sanPhamService.dongBoTrangThaiBienThe(spCu.getId(), trangThaiMoi);
@@ -365,14 +383,28 @@ public class SanPhamAdminController {
                             listGiaGoc.add(!clean.isEmpty() ? new BigDecimal(clean) : BigDecimal.ZERO);
                         }
                     }
-                    sanPhamService.saveWithCustomVariants(sanPham, customVariantMauSacIds, customVariantKichThuocIds, listGiaBan, listGiaGoc, customVariantSoLuongTons);
+                    savedProduct = sanPhamService.saveWithCustomVariants(sanPham, customVariantMauSacIds, customVariantKichThuocIds, listGiaBan, listGiaGoc, customVariantSoLuongTons);
                     ra.addFlashAttribute("thongBao", "Thêm mẫu áo và tùy chỉnh " + customVariantMauSacIds.size() + " biến thể thành công!");
                 } else {
-                    sanPhamService.saveWithVariants(sanPham, mauSacIds, kichThuocIds, giaBan, giaBanBanDau, soLuongTon);
+                    savedProduct = sanPhamService.saveWithVariants(sanPham, mauSacIds, kichThuocIds, giaBan, giaBanBanDau, soLuongTon);
                     ra.addFlashAttribute("thongBao", "Thêm mẫu áo và tạo biến thể thành công!");
                 }
             }
+
+            // Lưu các dòng bảng [anh] gắn với sản phẩm vừa lưu
+            if (savedProduct != null && !uploadedUrls.isEmpty()) {
+                for (String url : uploadedUrls) {
+                    sanPhamChiTietService.saveAnh(Anh.builder()
+                            .sanPham(savedProduct)
+                            .anhUrl(url)
+                            .trangThai(true)
+                            .build());
+                }
+            }
         } catch (Exception e) {
+            // Dọn file vật lý đã ghi nếu có lỗi DB hoặc lỗi xử lý
+            fileStorageService.deleteAllLocalUploads(uploadedUrls);
+            org.springframework.transaction.interceptor.TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
             String msg = e.getMessage();
             if (msg != null && (msg.contains("duplicate") || msg.contains("UNIQUE") || msg.contains("ma_san_pham"))) {
                 ra.addFlashAttribute("loi", "Mã sản phẩm [" + sanPham.getMaSanPham() + "] đã tồn tại, vui lòng nhập mã khác!");
@@ -615,12 +647,49 @@ public class SanPhamAdminController {
         return "redirect:/admin/san-pham/bien-the/" + sanPhamId;
     }
 
-    // 10. Xóa ảnh
+    // 9.1 Upload nhiều file ảnh từ máy cho mẫu áo
+    @PostMapping("/anh/them-nhieu")
+    @Transactional(rollbackFor = Exception.class)
+    public String themNhieuAnhUpload(@RequestParam("sanPhamId") Integer sanPhamId,
+                                     @RequestParam("anhFiles") List<MultipartFile> anhFiles,
+                                     RedirectAttributes ra) {
+        List<String> uploadedUrls = new ArrayList<>();
+        try {
+            var spOpt = sanPhamService.getById(sanPhamId);
+            if (spOpt.isEmpty()) {
+                ra.addFlashAttribute("loi", "Không tìm thấy mẫu áo!");
+                return "redirect:/admin/san-pham";
+            }
+            uploadedUrls = fileStorageService.storeImages(anhFiles, "san-pham", 8);
+            if (uploadedUrls.isEmpty()) {
+                ra.addFlashAttribute("loi", "Vui lòng chọn ít nhất 1 file ảnh để tải lên!");
+                return "redirect:/admin/san-pham/bien-the/" + sanPhamId;
+            }
+            for (String url : uploadedUrls) {
+                sanPhamChiTietService.saveAnh(Anh.builder()
+                        .sanPham(spOpt.get())
+                        .anhUrl(url)
+                        .trangThai(true)
+                        .build());
+            }
+            ra.addFlashAttribute("thongBao", "Đã tải lên thành công " + uploadedUrls.size() + " ảnh!");
+        } catch (Exception e) {
+            fileStorageService.deleteAllLocalUploads(uploadedUrls);
+            org.springframework.transaction.interceptor.TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+            ra.addFlashAttribute("loi", "Lỗi tải ảnh: " + e.getMessage());
+        }
+        return "redirect:/admin/san-pham/bien-the/" + sanPhamId;
+    }
+
+    // 10. Xóa ảnh (nếu là file upload nội bộ thì xóa cả file vật lý)
     @PostMapping("/anh/xoa/{id}")
     public String xoaAnh(@PathVariable("id") Integer id,
                          @RequestParam("sanPhamId") Integer sanPhamId,
                          RedirectAttributes ra) {
+        var anhOpt = sanPhamChiTietService.getAnhById(id);
+        String oldUrl = anhOpt.map(Anh::getAnhUrl).orElse(null);
         sanPhamChiTietService.deleteAnh(id);
+        fileStorageService.deleteIfLocalUpload(oldUrl);
         ra.addFlashAttribute("thongBao", "Xóa ảnh thành công!");
         return "redirect:/admin/san-pham/bien-the/" + sanPhamId;
     }

@@ -1,10 +1,12 @@
 package com.luonvuituoi.shop.service;
 
+import com.luonvuituoi.shop.constant.TrangThaiDonHang;
 import com.luonvuituoi.shop.dto.OrderHistoryDto;
 import com.luonvuituoi.shop.entity.Anh;
 import com.luonvuituoi.shop.entity.GiamGia;
 import com.luonvuituoi.shop.entity.HoaDon;
 import com.luonvuituoi.shop.entity.HoaDonChiTiet;
+import com.luonvuituoi.shop.entity.YeuCauTraHang;
 import com.luonvuituoi.shop.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -30,6 +32,9 @@ public class OrderHistoryService {
     private final AnhRepository anhRepository;
     private final SanPhamChiTietRepository sanPhamChiTietRepository;
     private final GiamGiaRepository giamGiaRepository;
+    private final DanhGiaRepository danhGiaRepository;
+    private final YeuCauTraHangRepository yeuCauTraHangRepository;
+    private final YeuCauTraHangService yeuCauTraHangService;
 
     public String mapTabKeyToDbStatus(String tabKey) {
         if (tabKey == null || tabKey.isBlank() || "tat-ca".equalsIgnoreCase(tabKey.trim())) {
@@ -51,6 +56,7 @@ public class OrderHistoryService {
         counts.put("dang-giao", 0L);
         counts.put("da-hoan-thanh", 0L);
         counts.put("da-huy", 0L);
+        counts.put("tra-hang", 0L);
 
         long total = 0L;
         List<Object[]> rows = hoaDonRepository.countByTrangThaiForKhachHang(khachHangId);
@@ -66,6 +72,9 @@ public class OrderHistoryService {
                 counts.put("da-hoan-thanh", counts.get("da-hoan-thanh") + count);
             } else if ("Đã hủy".equalsIgnoreCase(status)) {
                 counts.put("da-huy", counts.get("da-huy") + count);
+            } else if (TrangThaiDonHang.YEU_CAU_TRA_HANG.equalsIgnoreCase(status)
+                    || TrangThaiDonHang.DA_HOAN_TIEN.equalsIgnoreCase(status)) {
+                counts.put("tra-hang", counts.get("tra-hang") + count);
             }
         }
         counts.put("tat-ca", total);
@@ -78,11 +87,20 @@ public class OrderHistoryService {
     @Transactional(readOnly = true)
     public Page<OrderHistoryDto> getCustomerOrderHistory(Integer khachHangId, String tabKey, int page, int size) {
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, size));
+        boolean isReturnTab = tabKey != null && "tra-hang".equalsIgnoreCase(tabKey.trim());
         String dbStatus = mapTabKeyToDbStatus(tabKey);
 
-        Page<HoaDon> hdPage = (dbStatus == null)
-                ? hoaDonRepository.findByKhachHangIdOrderByNgayTaoDesc(khachHangId, pageable)
-                : hoaDonRepository.findByKhachHangIdAndTrangThaiOrderByNgayTaoDesc(khachHangId, dbStatus, pageable);
+        Page<HoaDon> hdPage;
+        if (isReturnTab) {
+            hdPage = hoaDonRepository.findByKhachHangIdAndTrangThaiInOrderByNgayTaoDesc(
+                    khachHangId,
+                    List.of(TrangThaiDonHang.YEU_CAU_TRA_HANG, TrangThaiDonHang.DA_HOAN_TIEN),
+                    pageable);
+        } else if (dbStatus == null) {
+            hdPage = hoaDonRepository.findByKhachHangIdOrderByNgayTaoDesc(khachHangId, pageable);
+        } else {
+            hdPage = hoaDonRepository.findByKhachHangIdAndTrangThaiOrderByNgayTaoDesc(khachHangId, dbStatus, pageable);
+        }
 
         List<HoaDon> orders = hdPage.getContent();
         if (orders.isEmpty()) {
@@ -91,6 +109,12 @@ public class OrderHistoryService {
 
         List<Integer> orderIds = orders.stream().map(HoaDon::getId).toList();
         List<HoaDonChiTiet> allItems = hoaDonChiTietRepository.findByHoaDonIdInWithDetails(orderIds);
+        Map<Integer, YeuCauTraHang> returnByOrderId = new HashMap<>();
+        for (YeuCauTraHang yc : yeuCauTraHangRepository.findByHoaDonIdInOrderByIdDesc(orderIds)) {
+            if (yc.getHoaDon() != null) {
+                returnByOrderId.putIfAbsent(yc.getHoaDon().getId(), yc);
+            }
+        }
 
         Set<Integer> productIds = allItems.stream()
                 .map(ct -> ct.getSanPhamChiTiet() != null && ct.getSanPhamChiTiet().getSanPham() != null
@@ -108,9 +132,18 @@ public class OrderHistoryService {
             }
         }
 
+        List<Integer> hdctIds = allItems.stream().map(HoaDonChiTiet::getId).toList();
+        Set<Integer> reviewedHdctIds = hdctIds.isEmpty()
+                ? Set.of()
+                : danhGiaRepository.findReviewedHoaDonChiTietIds(hdctIds);
+
+        Map<Integer, Boolean> orderHasUnreviewedMap = new HashMap<>();
         Map<Integer, List<OrderHistoryDto.OrderItemDto>> itemsByOrderId = new HashMap<>();
         for (HoaDonChiTiet ct : allItems) {
             if (ct.getHoaDon() == null) continue;
+            if (!reviewedHdctIds.contains(ct.getId())) {
+                orderHasUnreviewedMap.put(ct.getHoaDon().getId(), true);
+            }
             var spct = ct.getSanPhamChiTiet();
             var sp = spct != null ? spct.getSanPham() : null;
             Integer spId = sp != null ? sp.getId() : null;
@@ -137,6 +170,13 @@ public class OrderHistoryService {
             BigDecimal tong = hd.getTongTien() != null ? hd.getTongTien() : BigDecimal.ZERO;
             BigDecimal giam = truocGiam.add(ship).subtract(tong).max(BigDecimal.ZERO);
 
+            boolean isOnline = !Boolean.TRUE.equals(hd.getHinhThucMuaHang());
+            boolean isPending = "Chờ xác nhận".equalsIgnoreCase(hd.getTrangThai());
+            boolean isShipping = "Đang giao hàng".equalsIgnoreCase(hd.getTrangThai());
+            boolean isCompleted = "Đã hoàn thành".equalsIgnoreCase(hd.getTrangThai());
+            YeuCauTraHang yc = returnByOrderId.get(hd.getId());
+            boolean canReturn = yeuCauTraHangService.isEligibleForReturn(hd, yc != null);
+
             dtoList.add(OrderHistoryDto.builder()
                     .id(hd.getId())
                     .maHoaDon(hd.getMaHoaDon())
@@ -152,7 +192,19 @@ public class OrderHistoryService {
                     .ngayHuy(hd.getNgayHuy())
                     .nguoiHuy(hd.getNguoiHuy())
                     .canHoanTien(hd.getCanHoanTien())
-                    .coTheHuy("Chờ xác nhận".equalsIgnoreCase(hd.getTrangThai()))
+                    .ngayHoanThanh(hd.getNgayHoanThanh())
+                    .coTheHuy(isOnline && isPending)
+                    .coTheNhanHang(isOnline && isShipping)
+                    .coTheDanhGia(isOnline && isCompleted && Boolean.TRUE.equals(orderHasUnreviewedMap.get(hd.getId())))
+                    .coTheYeuCauTraHang(canReturn)
+                    .maYeuCauTraHang(yc != null ? yc.getMaYeuCau() : null)
+                    .trangThaiTraHang(yc != null ? yc.getTrangThai() : null)
+                    .lyDoTraHang(yc != null ? yc.getLyDo() : null)
+                    .huongXuLyTraHang(yc != null ? yc.getHuongXuLy() : null)
+                    .ghiChuAdminTraHang(yc != null ? yc.getGhiChuAdmin() : null)
+                    .soTienHoanTraHang(yc != null ? yc.getSoTienHoan() : null)
+                    .ngayTaoTraHang(yc != null ? yc.getNgayTao() : null)
+                    .ngayXuLyTraHang(yc != null ? yc.getNgayXuLy() : null)
                     .items(itemsByOrderId.getOrDefault(hd.getId(), List.of()))
                     .build());
         }

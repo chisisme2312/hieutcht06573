@@ -932,6 +932,77 @@
         </div>
     </div>
 
+    <!-- Đánh Giá Sản Phẩm từ Khách Hàng -->
+    <div class="mt-5 pt-4 border-top" id="khach-hang-danh-gia" th:if="${reviewSummary != null}">
+        <h4 class="fw-bold mb-4"><i class="bi bi-star-fill text-warning me-2"></i>Đánh Giá Sản Phẩm</h4>
+        <div class="row g-4 mb-4">
+            <div class="col-md-4">
+                <div class="p-4 rounded-3 border bg-light text-center h-100 d-flex flex-column justify-content-center">
+                    <div class="display-5 fw-bold text-danger" th:text="${reviewSummary.tongLuot > 0 ? reviewSummary.diemTrungBinh : '0.0'}">0.0</div>
+                    <div class="text-warning fs-5 my-1">
+                        <i class="bi bi-star-fill" th:each="i : ${#numbers.sequence(1, 5)}"
+                           th:classappend="${i <= T(java.lang.Math).round(reviewSummary.diemTrungBinh) ? 'text-warning' : 'text-secondary opacity-25'}"></i>
+                    </div>
+                    <div class="small text-muted" th:text="${reviewSummary.tongLuot + ' lượt đánh giá'}">0 lượt đánh giá</div>
+                </div>
+            </div>
+            <div class="col-md-8">
+                <div class="p-3 rounded-3 border bg-white h-100">
+                    <div class="d-flex align-items-center gap-2 mb-2" th:each="entry : ${reviewSummary.phanBoSao}">
+                        <span class="small fw-semibold" style="width: 48px;" th:text="${entry.key + ' sao'}">5 sao</span>
+                        <div class="progress flex-grow-1" style="height: 8px;">
+                            <div class="progress-bar bg-warning" role="progressbar"
+                                 th:style="'width:' + (${reviewSummary.tongLuot > 0 ? (entry.value * 100.0 / reviewSummary.tongLuot) : 0}) + '%'"></div>
+                        </div>
+                        <span class="small text-muted text-end" style="width: 36px;" th:text="${entry.value}">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div th:if="${reviewPage != null and !reviewPage.empty}" class="vstack gap-3 mb-4">
+            <div class="p-3 border rounded-3 bg-white" th:each="rv : ${reviewPage.content}">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-1">
+                    <div>
+                        <strong th:text="${rv.tenKhachHangAnDanh}">Nguyễn A***</strong>
+                        <span class="badge bg-light text-secondary border ms-2" th:if="${rv.tenMauSac != null or rv.tenKichThuoc != null}"
+                              th:text="'Phân loại: ' + (${rv.tenMauSac != null ? rv.tenMauSac : ''}) + ' / ' + (${rv.tenKichThuoc != null ? rv.tenKichThuoc : ''})">Phân loại</span>
+                    </div>
+                    <small class="text-muted" th:text="${rv.ngayTao != null ? #temporals.format(rv.ngayTao, 'dd/MM/yyyy HH:mm') : ''}"></small>
+                </div>
+                <div class="text-warning small mb-2">
+                    <i class="bi bi-star-fill" th:each="i : ${#numbers.sequence(1, 5)}"
+                       th:classappend="${i <= rv.soSao ? 'text-warning' : 'text-secondary opacity-25'}"></i>
+                </div>
+                <p class="mb-2 text-dark" th:if="${rv.noiDung != null and !rv.noiDung.isEmpty()}" th:text="${rv.noiDung}"></p>
+                <div class="d-flex flex-wrap gap-2" th:if="${rv.anhUrls != null and !rv.anhUrls.isEmpty()}">
+                    <a th:each="u : ${rv.anhUrls}" th:href="${u}" target="_blank">
+                        <img th:src="${u}" class="rounded border" style="width: 72px; height: 72px; object-fit: cover;" alt="Ảnh đánh giá">
+                    </a>
+                </div>
+            </div>
+
+            <nav th:if="${reviewPage.totalPages > 1}" class="d-flex justify-content-center mt-2">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item" th:classappend="${reviewPage.first ? 'disabled' : ''}">
+                        <a class="page-link" th:href="@{'/san-pham/' + ${sp.id}(reviewPage=${reviewPage.number - 1})} + '#khach-hang-danh-gia'">Trước</a>
+                    </li>
+                    <li class="page-item" th:each="p : ${#numbers.sequence(0, reviewPage.totalPages - 1)}"
+                        th:classappend="${p == reviewPage.number ? 'active' : ''}">
+                        <a class="page-link" th:href="@{'/san-pham/' + ${sp.id}(reviewPage=${p})} + '#khach-hang-danh-gia'" th:text="${p + 1}">1</a>
+                    </li>
+                    <li class="page-item" th:classappend="${reviewPage.last ? 'disabled' : ''}">
+                        <a class="page-link" th:href="@{'/san-pham/' + ${sp.id}(reviewPage=${reviewPage.number + 1})} + '#khach-hang-danh-gia'">Sau</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+
+        <div th:if="${reviewPage == null or reviewPage.empty}" class="p-4 border rounded-3 bg-light text-center text-muted">
+            Chưa có đánh giá nào cho sản phẩm này. Hãy là người đầu tiên đánh giá sau khi mua hàng!
+        </div>
+    </div>
+
 </main>
 
 <!-- Size Guide Modal -->
