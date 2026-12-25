@@ -20,6 +20,14 @@ public interface FileStorageService {
      */
     List<String> storeImages(List<MultipartFile> files, String subDir, int maxFiles);
 
+    record MediaUploadResult(String loaiFile, String url) {
+    }
+
+    /**
+     * Lưu danh sách nhiều file ảnh hoặc video bằng chứng (IMAGE / VIDEO).
+     */
+    List<MediaUploadResult> storeMediaFiles(List<MultipartFile> files, String subDir, int maxFiles);
+
     /**
      * Xóa file vật lý nếu url là file nội bộ thuộc /uploads/**.
      */

@@ -5,11 +5,16 @@ import com.luonvuituoi.shop.entity.*;
 import com.luonvuituoi.shop.repository.*;
 import com.luonvuituoi.shop.service.DanhGiaService;
 import com.luonvuituoi.shop.service.SanPhamService;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -175,6 +180,168 @@ public class SanPhamServiceImpl implements SanPhamService {
             Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id"));
             return sanPhamRepository.filterClientSanPham(cleanKeyword, loaiSanPhamId, mauSacId, kichThuocId, minGia, maxGia, pageable);
         }
+    }
+
+    /**
+     * Bộ lọc đa năng phía khách hàng dùng JPA Specification:
+     * - Trong cùng 1 nhóm (loại, màu, size, chất liệu) dùng phép HOẶC (IN).
+     * - Giữa các nhóm dùng phép VÀ.
+     * - Màu + Size + Khoảng giá bắt buộc khớp trên CÙNG MỘT biến thể (EXISTS trên san_pham_chi_tiet đang kinh doanh).
+     * - Giá hiển thị trên thẻ là giá thấp nhất trong các biến thể khớp bộ lọc.
+     */
+    @Override
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public Page<ProductCardDto> filterClientProductCards(
+            String keyword,
+            List<Integer> loaiIds,
+            List<Integer> mauIds,
+            List<Integer> sizeIds,
+            List<Integer> chatLieuIds,
+            BigDecimal giaMin,
+            BigDecimal giaMax,
+            String sort,
+            int page,
+            int size) {
+
+        page = Math.max(0, page);
+        size = Math.min(48, Math.max(1, size));
+        String cleanKeyword = (keyword != null && !keyword.trim().isEmpty()) ? keyword.trim().toLowerCase(Locale.ROOT) : null;
+
+        Specification<SanPham> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.isTrue(root.get("trangThai")));
+
+            if (cleanKeyword != null) {
+                String pattern = "%" + cleanKeyword + "%";
+                predicates.add(cb.or(
+                        cb.like(cb.lower(root.get("tenSanPham")), pattern),
+                        cb.like(cb.lower(root.get("maSanPham")), pattern)
+                ));
+            }
+            if (loaiIds != null && !loaiIds.isEmpty()) {
+                predicates.add(root.get("loaiSanPham").get("id").in(loaiIds));
+            }
+            if (chatLieuIds != null && !chatLieuIds.isEmpty()) {
+                predicates.add(root.get("chatLieu").get("id").in(chatLieuIds));
+            }
+
+            // Bắt buộc có ít nhất 1 biến thể đang kinh doanh khớp đồng thời Màu + Size + Khoảng giá
+            Subquery<Integer> variantSub = query.subquery(Integer.class);
+            Root<SanPhamChiTiet> ctRoot = variantSub.from(SanPhamChiTiet.class);
+            List<Predicate> ctPredicates = new ArrayList<>();
+            ctPredicates.add(cb.equal(ctRoot.get("sanPham"), root));
+            ctPredicates.add(cb.isTrue(ctRoot.get("trangThai")));
+
+            if (mauIds != null && !mauIds.isEmpty()) {
+                ctPredicates.add(ctRoot.get("mauSac").get("id").in(mauIds));
+            }
+            if (sizeIds != null && !sizeIds.isEmpty()) {
+                ctPredicates.add(ctRoot.get("kichThuoc").get("id").in(sizeIds));
+            }
+            if (giaMin != null) {
+                ctPredicates.add(cb.greaterThanOrEqualTo(ctRoot.get("giaBan"), giaMin));
+            }
+            if (giaMax != null) {
+                ctPredicates.add(cb.lessThanOrEqualTo(ctRoot.get("giaBan"), giaMax));
+            }
+            variantSub.select(cb.literal(1)).where(ctPredicates.toArray(new Predicate[0]));
+            predicates.add(cb.exists(variantSub));
+
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        List<SanPham> matched = sanPhamRepository.findAll(spec);
+        if (matched.isEmpty()) {
+            return new PageImpl<>(List.of(), PageRequest.of(page, size), 0);
+        }
+
+        List<Integer> matchedIds = matched.stream().map(SanPham::getId).toList();
+        Map<Integer, ProductCardDto.ProductCardDtoBuilder> builders = new LinkedHashMap<>();
+        Map<Integer, BigDecimal> minPriceMap = new HashMap<>();
+        Map<Integer, BigDecimal> oldPriceMap = new HashMap<>();
+        Map<Integer, Integer> discountPctMap = new HashMap<>();
+
+        for (SanPham sp : matched) {
+            String firstImg = null;
+            if (sp.getDanhSachAnh() != null && !sp.getDanhSachAnh().isEmpty()) {
+                firstImg = sp.getDanhSachAnh().iterator().next().getAnhUrl();
+            }
+            BigDecimal bestPrice = null;
+            BigDecimal bestOld = null;
+            Integer bestPct = null;
+
+            if (sp.getDanhSachChiTiet() != null) {
+                for (SanPhamChiTiet ct : sp.getDanhSachChiTiet()) {
+                    if (!Boolean.TRUE.equals(ct.getTrangThai()) || ct.getGiaBan() == null) continue;
+                    if (mauIds != null && !mauIds.isEmpty() && (ct.getMauSac() == null || !mauIds.contains(ct.getMauSac().getId()))) continue;
+                    if (sizeIds != null && !sizeIds.isEmpty() && (ct.getKichThuoc() == null || !sizeIds.contains(ct.getKichThuoc().getId()))) continue;
+                    if (giaMin != null && ct.getGiaBan().compareTo(giaMin) < 0) continue;
+                    if (giaMax != null && ct.getGiaBan().compareTo(giaMax) > 0) continue;
+
+                    if (bestPrice == null || ct.getGiaBan().compareTo(bestPrice) < 0) {
+                        bestPrice = ct.getGiaBan();
+                        bestOld = ct.getGiaBanBanDau();
+                        if (ct.getKhuyenMai() != null && ct.getKhuyenMai().getPhanTramGiam() != null
+                                && ct.getKhuyenMai().getPhanTramGiam() > 0) {
+                            bestPct = ct.getKhuyenMai().getPhanTramGiam();
+                        } else if (bestOld != null && bestOld.compareTo(bestPrice) > 0) {
+                            bestPct = bestOld.subtract(bestPrice)
+                                    .multiply(BigDecimal.valueOf(100))
+                                    .divide(bestOld, 0, java.math.RoundingMode.HALF_UP)
+                                    .intValue();
+                        } else {
+                            bestPct = null;
+                        }
+                    }
+                }
+            }
+
+            minPriceMap.put(sp.getId(), bestPrice);
+            oldPriceMap.put(sp.getId(), bestOld);
+            discountPctMap.put(sp.getId(), bestPct);
+            builders.put(sp.getId(), ProductCardDto.builder()
+                    .id(sp.getId())
+                    .tenSanPham(sp.getTenSanPham())
+                    .anhDaiDien(firstImg)
+                    .tenNhaCungCap(sp.getNhaCungCap() != null ? sp.getNhaCungCap().getTenNhaCungCap() : "LUÔN VUI TƯƠI")
+                    .tenChatLieu(sp.getChatLieu() != null ? sp.getChatLieu().getTenChatLieu() : null)
+                    .tenLoaiSanPham(sp.getLoaiSanPham() != null ? sp.getLoaiSanPham().getTenLoaiSanPham() : null)
+                    .giaBanThapNhat(bestPrice)
+                    .giaGoc(bestOld)
+                    .phanTramGiam(bestPct)
+                    .coBienThe(bestPrice != null));
+        }
+
+        Map<Integer, double[]> ratings = danhGiaService.getAverageRatingMapForProducts(matchedIds);
+        List<ProductCardDto> cards = new ArrayList<>(matched.size());
+        for (SanPham sp : matched) {
+            double[] r = ratings.get(sp.getId());
+            if (r != null && r.length >= 2) {
+                builders.get(sp.getId())
+                        .diemDanhGiaTrungBinh(r[0])
+                        .soLuotDanhGia((long) r[1]);
+            }
+            cards.add(builders.get(sp.getId()).build());
+        }
+
+        Comparator<ProductCardDto> comparator;
+        if ("gia-tang".equalsIgnoreCase(sort)) {
+            comparator = Comparator.comparing(ProductCardDto::getGiaBanThapNhat, Comparator.nullsLast(Comparator.naturalOrder()));
+        } else if ("gia-giam".equalsIgnoreCase(sort)) {
+            comparator = Comparator.comparing(ProductCardDto::getGiaBanThapNhat, Comparator.nullsLast(Comparator.reverseOrder()));
+        } else if ("ten-az".equalsIgnoreCase(sort)) {
+            comparator = Comparator.comparing(c -> c.getTenSanPham() != null ? c.getTenSanPham().toLowerCase(Locale.ROOT) : "");
+        } else {
+            comparator = Comparator.comparing(ProductCardDto::getId, Comparator.reverseOrder());
+        }
+        cards.sort(comparator);
+
+        int fromIdx = page * size;
+        if (fromIdx >= cards.size()) {
+            return new PageImpl<>(List.of(), PageRequest.of(page, size), cards.size());
+        }
+        int toIdx = Math.min(fromIdx + size, cards.size());
+        return new PageImpl<>(cards.subList(fromIdx, toIdx), PageRequest.of(page, size), cards.size());
     }
 
     @Override

@@ -88,3 +88,16 @@ BEGIN
     );
 END
 GO
+
+-- 6. Bo sung hoa_don.da_thanh_toan de phan biet don da chuyen tien hay chua
+IF COL_LENGTH('dbo.hoa_don', 'da_thanh_toan') IS NULL
+BEGIN
+    ALTER TABLE dbo.hoa_don ADD [da_thanh_toan] BIT NOT NULL CONSTRAINT [DF_hoa_don_da_thanh_toan] DEFAULT 0;
+END
+GO
+
+-- Cac don da hoan thanh truoc day mac dinh xem nhu da thanh toan
+UPDATE dbo.hoa_don SET [da_thanh_toan] = 1 WHERE [trang_thai] = N'Đã hoàn thành' AND [da_thanh_toan] = 0;
+-- Don da huy nhung chua thanh toan thi khong cho hoan tien
+UPDATE dbo.hoa_don SET [can_hoan_tien] = 0 WHERE [trang_thai] = N'Đã hủy' AND [da_thanh_toan] = 0 AND [can_hoan_tien] = 1;
+GO

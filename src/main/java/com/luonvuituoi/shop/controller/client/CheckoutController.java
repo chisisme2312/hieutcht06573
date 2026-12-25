@@ -1,5 +1,6 @@
 package com.luonvuituoi.shop.controller.client;
 
+import com.luonvuituoi.shop.constant.TrangThaiDonHang;
 import com.luonvuituoi.shop.dto.AuthUser;
 import com.luonvuituoi.shop.dto.CartDto;
 import com.luonvuituoi.shop.dto.CartItemDto;
@@ -379,12 +380,14 @@ public class CheckoutController {
         hd.setTienTruocGiam(tamTinh);
         hd.setPhiGiaoHang(phiShip);
         hd.setTongTien(tongThanhToan);
-        hd.setPhuongThucThanhToan("BANKING".equalsIgnoreCase(phuongThucThanhToan)); // true = Chuyển khoản, false = COD
+        boolean isBanking = "BANKING".equalsIgnoreCase(phuongThucThanhToan);
+        hd.setPhuongThucThanhToan(isBanking); // true = Chuyển khoản, false = COD
+        hd.setDaThanhToan(false);
         hd.setHinhThucMuaHang(false); // false = Mua Online
         String snapshotDiaChi = DiaChiService.normalizeAddressString(diaChi);
         hd.setDiaChiGiaoHang("[Người nhận: " + hoTen.trim() + " - SĐT: " + soDienThoai.trim() + "] " + snapshotDiaChi);
         hd.setGhiChu(ghiChu != null && !ghiChu.isBlank() ? ghiChu.trim() : null);
-        hd.setTrangThai("Chờ xác nhận");
+        hd.setTrangThai(isBanking ? TrangThaiDonHang.CHO_THANH_TOAN : TrangThaiDonHang.CHO_XAC_NHAN);
         hd.setNgayTao(LocalDateTime.now());
         HoaDon savedHd = hoaDonRepository.save(hd);
 
@@ -405,9 +408,111 @@ public class CheckoutController {
         // BƯỚC 6: Xóa sạch giỏ hàng trong session
         gioHangService.xoaTatCa(session);
 
+        if (isBanking) {
+            return "redirect:/dat-hang/cho-chuyen-khoan/" + savedHd.getId();
+        }
         ra.addFlashAttribute("thongBaoThanhCong", "Chúc mừng! Đơn hàng " + savedHd.getMaHoaDon() + " đã được đặt thành công!");
         return "redirect:/dat-hang/thanh-cong/" + savedHd.getId();
         }
+    }
+
+    // 2.1 Màn hình chờ chuyển khoản (10 phút đếm ngược)
+    @GetMapping("/dat-hang/cho-chuyen-khoan/{id}")
+    public String choChuyenKhoan(@PathVariable("id") Integer id,
+                                 HttpSession session,
+                                 Model model,
+                                 RedirectAttributes ra) {
+        var hdOpt = hoaDonRepository.findById(id);
+        if (hdOpt.isEmpty()) {
+            ra.addFlashAttribute("thongBaoLoi", "Không tìm thấy đơn hàng!");
+            return "redirect:/";
+        }
+        HoaDon hd = hdOpt.get();
+        AuthUser currentUser = (AuthUser) session.getAttribute(AuthServiceImpl.SESSION_USER_KEY);
+        if (hd.getKhachHang() != null && (currentUser == null || !hd.getKhachHang().getId().equals(currentUser.getId()))) {
+            ra.addFlashAttribute("errorMsg", "Vui lòng đăng nhập đúng tài khoản để thanh toán đơn hàng!");
+            return "redirect:/login?redirect=/dat-hang/cho-chuyen-khoan/" + id;
+        }
+
+        if (TrangThaiDonHang.DA_HUY.equalsIgnoreCase(hd.getTrangThai())) {
+            ra.addFlashAttribute("thongBaoLoi", "Đơn hàng [" + hd.getMaHoaDon() + "] đã bị hủy do quá 10 phút chưa xác nhận chuyển khoản!");
+            return "redirect:/don-hang-cua-toi?trangThai=da-huy";
+        }
+        if (!TrangThaiDonHang.CHO_THANH_TOAN.equalsIgnoreCase(hd.getTrangThai())) {
+            return "redirect:/dat-hang/thanh-cong/" + id;
+        }
+
+        LocalDateTime deadline = (hd.getNgayTao() != null ? hd.getNgayTao() : LocalDateTime.now()).plusMinutes(10);
+        long remainingSeconds = java.time.Duration.between(LocalDateTime.now(), deadline).getSeconds();
+        if (remainingSeconds <= 0) {
+            orderHistoryService.huyDonHetHanChuyenKhoan(id);
+            ra.addFlashAttribute("thongBaoLoi", "Đơn hàng [" + hd.getMaHoaDon() + "] đã hết 10 phút chờ chuyển khoản và tự động hủy!");
+            return "redirect:/don-hang-cua-toi?trangThai=da-huy";
+        }
+
+        model.addAttribute("hoaDon", hd);
+        model.addAttribute("chiTietList", hoaDonChiTietRepository.findByHoaDonId(id));
+        model.addAttribute("remainingSeconds", remainingSeconds);
+        return "client/cho-chuyen-khoan";
+    }
+
+    // 2.2 Khách hàng bấm xác nhận đã chuyển khoản -> chuyển sang Đặt hàng thành công
+    @PostMapping("/dat-hang/xac-nhan-chuyen-khoan/{id}")
+    @Transactional
+    public String xacNhanChuyenKhoan(@PathVariable("id") Integer id,
+                                     HttpSession session,
+                                     RedirectAttributes ra) {
+        var hdOpt = hoaDonRepository.findById(id);
+        if (hdOpt.isEmpty()) {
+            ra.addFlashAttribute("thongBaoLoi", "Không tìm thấy đơn hàng!");
+            return "redirect:/";
+        }
+        HoaDon hd = hdOpt.get();
+        AuthUser currentUser = (AuthUser) session.getAttribute(AuthServiceImpl.SESSION_USER_KEY);
+        if (hd.getKhachHang() != null && (currentUser == null || !hd.getKhachHang().getId().equals(currentUser.getId()))) {
+            ra.addFlashAttribute("thongBaoLoi", "Bạn không có quyền xác nhận đơn hàng này!");
+            return "redirect:/don-hang-cua-toi";
+        }
+
+        if (TrangThaiDonHang.DA_HUY.equalsIgnoreCase(hd.getTrangThai())) {
+            ra.addFlashAttribute("thongBaoLoi", "Đơn hàng đã bị hủy do quá hạn thanh toán!");
+            return "redirect:/don-hang-cua-toi?trangThai=da-huy";
+        }
+        if (!TrangThaiDonHang.CHO_THANH_TOAN.equalsIgnoreCase(hd.getTrangThai())) {
+            return "redirect:/dat-hang/thanh-cong/" + id;
+        }
+
+        LocalDateTime deadline = (hd.getNgayTao() != null ? hd.getNgayTao() : LocalDateTime.now()).plusMinutes(10);
+        if (LocalDateTime.now().isAfter(deadline)) {
+            orderHistoryService.huyDonHetHanChuyenKhoan(id);
+            ra.addFlashAttribute("thongBaoLoi", "Đã quá thời gian 10 phút chờ chuyển khoản, đơn hàng đã tự động hủy!");
+            return "redirect:/don-hang-cua-toi?trangThai=da-huy";
+        }
+
+        hd.setDaThanhToan(true);
+        hd.setTrangThai(TrangThaiDonHang.CHO_XAC_NHAN);
+        hoaDonRepository.save(hd);
+
+        ra.addFlashAttribute("thongBaoThanhCong", "Xác nhận chuyển khoản thành công! Đơn hàng " + hd.getMaHoaDon() + " đang chờ shop xác nhận.");
+        return "redirect:/dat-hang/thanh-cong/" + id;
+    }
+
+    // 2.3 Tự động hủy khi hết 10 phút đếm ngược trên trình duyệt
+    @PostMapping("/dat-hang/tu-huy-het-han/{id}")
+    @ResponseBody
+    public org.springframework.http.ResponseEntity<Map<String, Object>> tuHuyHetHan(@PathVariable("id") Integer id, HttpSession session) {
+        var hdOpt = hoaDonRepository.findById(id);
+        if (hdOpt.isPresent()) {
+            HoaDon hd = hdOpt.get();
+            AuthUser currentUser = (AuthUser) session.getAttribute(AuthServiceImpl.SESSION_USER_KEY);
+            if (hd.getKhachHang() == null || (currentUser != null && hd.getKhachHang().getId().equals(currentUser.getId()))) {
+                orderHistoryService.huyDonHetHanChuyenKhoan(id);
+            }
+        }
+        return org.springframework.http.ResponseEntity.ok(Map.of(
+                "ok", true,
+                "redirectUrl", "/don-hang-cua-toi?trangThai=da-huy"
+        ));
     }
 
     // 3. Trang thông báo Đặt Hàng Thành Công chi tiết
@@ -420,6 +525,9 @@ public class CheckoutController {
         }
 
         HoaDon hd = hdOpt.get();
+        if (TrangThaiDonHang.CHO_THANH_TOAN.equalsIgnoreCase(hd.getTrangThai())) {
+            return "redirect:/dat-hang/cho-chuyen-khoan/" + id;
+        }
         List<HoaDonChiTiet> chiTietList = hoaDonChiTietRepository.findByHoaDonId(id);
         model.addAttribute("hoaDon", hd);
         model.addAttribute("chiTietList", chiTietList);

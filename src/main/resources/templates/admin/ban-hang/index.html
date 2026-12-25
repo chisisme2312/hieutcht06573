@@ -112,7 +112,13 @@
                                     </span>
                                 </div>
 
-                                <form th:action="@{/admin/ban-hang/{id}/huy(id=${hoaDonDangChon.id})}"
+                                <div class="d-flex gap-2">
+                                    <a th:href="@{/admin/hoa-don/{id}/in(id=${hoaDonDangChon.id})}"
+                                       target="_blank"
+                                       class="btn btn-outline-dark btn-sm">
+                                        <i class="bi bi-printer"></i> In tạm tính
+                                    </a>
+                                    <form th:action="@{/admin/ban-hang/{id}/huy(id=${hoaDonDangChon.id})}"
                                       method="post"
                                       onsubmit="return confirm('Bạn có chắc muốn hủy hóa đơn?')">
 
@@ -120,6 +126,7 @@
                                         Hủy hóa đơn
                                     </button>
                                 </form>
+                                </div>
                             </div>
                         </div>
 
@@ -301,69 +308,77 @@
                                      th:unless="${#lists.isEmpty(sanPhamList)}">
 
                                     <th:block th:each="sp : ${sanPhamList}">
-                                        <th:block th:each="ct : ${sp.danhSachChiTiet}">
+                                        <th:block th:with="activeVariants=${sp.danhSachChiTiet.?[trangThai == true and soLuongTon != null and soLuongTon > 0]}">
+                                        <div class="col-md-4 product-card"
+                                             th:if="${!#lists.isEmpty(activeVariants)}">
 
-                                            <div class="col-md-4 product-card"
-                                                 th:data-mau="${ct.mauSac != null ? ct.mauSac.tenMauSac : ''}"
-                                                 th:data-size="${ct.kichThuoc != null ? ct.kichThuoc.tenKichThuoc : ''}"
-                                                 th:data-gia="${ct.giaBan != null ? ct.giaBan.longValue() : 0}"
-                                                 th:if="${ct.trangThai == true
-                                                    and ct.soLuongTon != null
-                                                    and ct.soLuongTon > 0}">
-
-                                                <div class="border rounded p-3 h-100 shadow-sm bg-white d-flex flex-column justify-content-between">
-                                                    <div>
-                                                        <div class="d-flex justify-content-between align-items-start mb-2">
-                                                            <span class="badge bg-success">Còn hàng</span>
-                                                            <span class="badge bg-light text-secondary border"
-                                                                  th:text="'Tồn: ' + ${ct.soLuongTon}"></span>
-                                                        </div>
-
-                                                        <h6 class="fw-bold product-name mb-1"
-                                                            th:text="${sp.tenSanPham}">
-                                                        </h6>
-
-                                                        <p class="small text-muted mb-1">
-                                                            Mã: <span class="product-code fw-semibold text-dark" th:text="${sp.maSanPham}"></span>
-                                                        </p>
-
-                                                        <p class="small mb-1">
-                                                            Màu: <span class="fw-semibold" th:text="${ct.mauSac != null ? ct.mauSac.tenMauSac : 'Không có'}"></span>
-                                                            | Size: <span class="fw-semibold" th:text="${ct.kichThuoc != null ? ct.kichThuoc.tenKichThuoc : 'Không có'}"></span>
-                                                        </p>
+                                            <div class="border rounded p-3 h-100 shadow-sm bg-white d-flex flex-column justify-content-between pos-grouped-card">
+                                                <div>
+                                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                                        <span class="badge bg-success">Còn hàng</span>
+                                                        <span class="badge bg-light text-secondary border js-pos-stock"
+                                                              th:text="'Tồn: ' + ${activeVariants[0].soLuongTon}"></span>
                                                     </div>
 
-                                                    <div class="pt-2 border-top mt-2">
-                                                        <h6 class="text-danger fw-bold mb-2"
-                                                            th:text="${#numbers.formatDecimal(ct.giaBan, 0, 'COMMA', 0, 'POINT')} + ' đ'">
-                                                        </h6>
+                                                    <h6 class="fw-bold product-name mb-1" th:text="${sp.tenSanPham}"></h6>
+                                                    <p class="small text-muted mb-2">
+                                                        Mã: <span class="product-code fw-semibold text-dark" th:text="${sp.maSanPham}"></span>
+                                                    </p>
 
-                                                        <!-- THÊM VÀO GIỎ (CHO PHÉP NHẬP SỐ LƯỢNG) -->
-                                                        <form th:action="@{/admin/ban-hang/{id}/them-san-pham(id=${hoaDonDangChon.id})}"
-                                                              method="post" class="d-flex gap-1 align-items-center">
+                                                    <!-- Dữ liệu biến thể ẩn để JS đồng bộ Màu -> Size -> Giá & Tồn -->
+                                                    <select class="d-none js-pos-variant-data">
+                                                        <option th:each="ct : ${activeVariants}"
+                                                                th:value="${ct.id}"
+                                                                th:attr="data-mau=${ct.mauSac != null ? ct.mauSac.tenMauSac : 'Mặc định'},
+                                                                         data-size=${ct.kichThuoc != null ? ct.kichThuoc.tenKichThuoc : 'Freesize'},
+                                                                         data-gia=${ct.giaBan != null ? ct.giaBan.longValue() : 0},
+                                                                         data-ton=${ct.soLuongTon}">
+                                                        </option>
+                                                    </select>
 
-                                                            <input type="hidden"
-                                                                   name="sanPhamChiTietId"
-                                                                   th:value="${ct.id}">
-
-                                                            <input type="number"
-                                                                   name="soLuong"
-                                                                   value="1"
-                                                                   min="1"
-                                                                   th:max="${ct.soLuongTon}"
-                                                                   class="form-control form-control-sm text-center fw-bold"
-                                                                   style="width: 65px;"
-                                                                   onchange="if(parseInt(this.value) > parseInt(this.max)){ alert('Số lượng vượt quá tồn kho hiện có (' + this.max + ' cái)!'); this.value = this.max; } if(parseInt(this.value) < 1 || isNaN(parseInt(this.value))){ this.value = 1; }">
-
-                                                            <button type="submit"
-                                                                    class="btn btn-primary btn-sm flex-grow-1 fw-bold">
-                                                                <i class="bi bi-cart-plus me-1"></i> + Thêm
-                                                            </button>
-                                                        </form>
+                                                    <div class="row g-2 mb-2">
+                                                        <div class="col-6">
+                                                            <label class="form-label mb-1 text-muted" style="font-size: 11px;">Màu sắc</label>
+                                                            <select class="form-select form-select-sm js-pos-color-sel"></select>
+                                                        </div>
+                                                        <div class="col-6">
+                                                            <label class="form-label mb-1 text-muted" style="font-size: 11px;">Kích cỡ</label>
+                                                            <select class="form-select form-select-sm js-pos-size-sel"></select>
+                                                        </div>
                                                     </div>
                                                 </div>
-                                            </div>
 
+                                                <div class="pt-2 border-top mt-2">
+                                                    <h6 class="text-danger fw-bold mb-2 js-pos-price"
+                                                        th:text="${#numbers.formatDecimal(activeVariants[0].giaBan, 0, 'COMMA', 0, 'POINT')} + ' đ'">
+                                                    </h6>
+
+                                                    <!-- THÊM VÀO GIỎ (CHO PHÉP NHẬP SỐ LƯỢNG) -->
+                                                    <form th:action="@{/admin/ban-hang/{id}/them-san-pham(id=${hoaDonDangChon.id})}"
+                                                          method="post" class="d-flex gap-1 align-items-center">
+
+                                                        <input type="hidden"
+                                                               name="sanPhamChiTietId"
+                                                               class="js-pos-variant-id"
+                                                               th:value="${activeVariants[0].id}">
+
+                                                        <input type="number"
+                                                               name="soLuong"
+                                                               value="1"
+                                                               min="1"
+                                                               th:max="${activeVariants[0].soLuongTon}"
+                                                               class="form-control form-control-sm text-center fw-bold js-pos-qty-input"
+                                                               style="width: 65px;"
+                                                               onchange="if(parseInt(this.value) > parseInt(this.max)){ alert('Số lượng vượt quá tồn kho hiện có (' + this.max + ' cái)!'); this.value = this.max; } if(parseInt(this.value) < 1 || isNaN(parseInt(this.value))){ this.value = 1; }">
+
+                                                        <button type="submit"
+                                                                class="btn btn-primary btn-sm flex-grow-1 fw-bold">
+                                                            <i class="bi bi-cart-plus me-1"></i> + Thêm
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
                                         </th:block>
                                     </th:block>
                                 </div>
@@ -597,15 +612,87 @@
     let currentPage = 1;
     let matchingCards = [];
 
+    function formatPosMoney(val) {
+        return Number(val || 0).toLocaleString("en-US") + " đ";
+    }
+
+    function setupGroupedProductCard(card) {
+        const dataSelect = card.querySelector(".js-pos-variant-data");
+        const colorSel = card.querySelector(".js-pos-color-sel");
+        const sizeSel = card.querySelector(".js-pos-size-sel");
+        const variantIdInp = card.querySelector(".js-pos-variant-id");
+        const qtyInp = card.querySelector(".js-pos-qty-input");
+        const priceEl = card.querySelector(".js-pos-price");
+        const stockEl = card.querySelector(".js-pos-stock");
+        if (!dataSelect || !colorSel || !sizeSel) return;
+
+        const variants = Array.from(dataSelect.options).map(o => ({
+            id: o.value,
+            mau: (o.dataset.mau || "").trim(),
+            size: (o.dataset.size || "").trim(),
+            gia: Number(o.dataset.gia || 0),
+            ton: Number(o.dataset.ton || 0)
+        }));
+        card._variants = variants;
+
+        const uniqueColors = [...new Set(variants.map(v => v.mau))];
+        colorSel.innerHTML = "";
+        uniqueColors.forEach(c => {
+            const opt = document.createElement("option");
+            opt.value = c;
+            opt.textContent = c;
+            colorSel.appendChild(opt);
+        });
+
+        function refreshSizesForColor(preferredSize) {
+            const curColor = colorSel.value;
+            const matching = variants.filter(v => v.mau === curColor);
+            sizeSel.innerHTML = "";
+            matching.forEach(v => {
+                const opt = document.createElement("option");
+                opt.value = v.size;
+                opt.textContent = v.size;
+                sizeSel.appendChild(opt);
+            });
+            if (preferredSize && matching.some(v => v.size === preferredSize)) {
+                sizeSel.value = preferredSize;
+            }
+            syncSelectedVariant();
+        }
+
+        function syncSelectedVariant() {
+            const v = variants.find(x => x.mau === colorSel.value && x.size === sizeSel.value) || variants[0];
+            if (!v) return;
+            if (variantIdInp) variantIdInp.value = v.id;
+            if (priceEl) priceEl.textContent = formatPosMoney(v.gia);
+            if (stockEl) stockEl.textContent = "Tồn: " + v.ton;
+            if (qtyInp) {
+                qtyInp.max = v.ton;
+                if (parseInt(qtyInp.value, 10) > v.ton) qtyInp.value = v.ton;
+            }
+        }
+
+        colorSel.addEventListener("change", () => refreshSizesForColor(sizeSel.value));
+        sizeSel.addEventListener("change", syncSelectedVariant);
+        card._selectMatchingVariant = function (mau, size) {
+            if (mau && uniqueColors.includes(mau)) {
+                colorSel.value = mau;
+            }
+            refreshSizesForColor(size || sizeSel.value);
+        };
+        refreshSizesForColor();
+    }
+
     function initProductFilters() {
         const allCards = Array.from(document.querySelectorAll(".product-card"));
         const colors = new Set();
         const sizes = new Set();
         allCards.forEach(c => {
-            const m = (c.dataset.mau || "").trim();
-            const s = (c.dataset.size || "").trim();
-            if (m) colors.add(m);
-            if (s) sizes.add(s);
+            setupGroupedProductCard(c);
+            (c._variants || []).forEach(v => {
+                if (v.mau) colors.add(v.mau);
+                if (v.size) sizes.add(v.size);
+            });
         });
         const selColor = document.getElementById("filterPosColor");
         const selSize = document.getElementById("filterPosSize");
@@ -649,15 +736,26 @@
         const allCards = Array.from(document.querySelectorAll(".product-card"));
 
         matchingCards = allCards.filter(card => {
-            const text = card.innerText.toLowerCase();
-            if (keyword && !text.includes(keyword)) return false;
-            if (selColor && (card.dataset.mau || "") !== selColor) return false;
-            if (selSize && (card.dataset.size || "") !== selSize) return false;
-            if (selPrice) {
-                const price = Number(card.dataset.gia || 0);
-                if (selPrice === "duoi-200" && price >= 200000) return false;
-                if (selPrice === "200-350" && (price < 200000 || price > 350000)) return false;
-                if (selPrice === "tren-350" && price <= 350000) return false;
+            const nameCodeText = ((card.querySelector(".product-name")?.innerText || "") + " "
+                + (card.querySelector(".product-code")?.innerText || "")).toLowerCase();
+            const variants = card._variants || [];
+            const matchedVariant = variants.find(v => {
+                if (selColor && v.mau !== selColor) return false;
+                if (selSize && v.size !== selSize) return false;
+                if (selPrice) {
+                    if (selPrice === "duoi-200" && v.gia >= 200000) return false;
+                    if (selPrice === "200-350" && (v.gia < 200000 || v.gia > 350000)) return false;
+                    if (selPrice === "tren-350" && v.gia <= 350000) return false;
+                }
+                return true;
+            });
+            if (!matchedVariant) return false;
+            if (keyword) {
+                const anyVariantText = variants.some(v => (v.mau + " " + v.size).toLowerCase().includes(keyword));
+                if (!nameCodeText.includes(keyword) && !anyVariantText) return false;
+            }
+            if ((selColor || selSize) && card._selectMatchingVariant) {
+                card._selectMatchingVariant(matchedVariant.mau, matchedVariant.size);
             }
             return true;
         });

@@ -24,6 +24,19 @@ public interface SanPhamService {
     // Phân trang và lọc đa tiêu chí phía Khách hàng (Client)
     Page<SanPham> filterClientSanPham(String keyword, Integer loaiSanPhamId, Integer mauSacId, Integer kichThuocId, BigDecimal minGia, BigDecimal maxGia, String sort, int page, int size);
 
+    // Lọc đa năng chọn nhiều + khoảng giá nhập tay (trả về ProductCardDto với giá thấp nhất khớp bộ lọc)
+    Page<ProductCardDto> filterClientProductCards(
+            String keyword,
+            List<Integer> loaiIds,
+            List<Integer> mauIds,
+            List<Integer> sizeIds,
+            List<Integer> chatLieuIds,
+            BigDecimal giaMin,
+            BigDecimal giaMax,
+            String sort,
+            int page,
+            int size);
+
     // Danh sách sản phẩm cho Trang chủ
     List<SanPham> getSanPhamMoiVe(int limit);
     List<SanPham> getSanPhamNoiBat(int limit);

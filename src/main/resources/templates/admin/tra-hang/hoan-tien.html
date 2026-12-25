@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{admin/layout :: admin_head('Quản Lý Hoàn Tiền - Luôn Vui Tươi Shop')}"></head>
+<body>
+<div class="container-fluid">
+    <div class="row">
+        <aside th:replace="~{admin/layout :: admin_sidebar('tra-hang')}"></aside>
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-4 border-bottom">
+                <div>
+                    <h3 class="fw-bold text-dark mb-1"><i class="bi bi-cash-stack text-danger me-2"></i>Quản Lý Hoàn Tiền</h3>
+                    <p class="text-muted mb-0 small">
+                        Tổng tiền đã hoàn thành công: <strong class="text-danger" th:text="${#numbers.formatDecimal(tongDaHoan, 0, 'COMMA', 0, 'POINT')} + 'đ'"></strong>
+                    </p>
+                </div>
+                <a th:href="@{/admin/tra-hang}" class="btn btn-outline-secondary fw-semibold">
+                    <i class="bi bi-arrow-left me-1"></i> Về danh sách trả hàng
+                </a>
+            </div>
+
+            <div th:if="${thongBao}" class="alert alert-success alert-dismissible fade show card-custom" role="alert">
+                <span th:text="${thongBao}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            <div th:if="${loi}" class="alert alert-danger alert-dismissible fade show card-custom" role="alert">
+                <span th:text="${loi}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+
+            <form method="get" th:action="@{/admin/tra-hang/hoan-tien}" class="card card-custom p-3 mb-4">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-5">
+                        <label class="form-label small fw-semibold text-secondary mb-1">Tìm kiếm</label>
+                        <input type="text" name="keyword" th:value="${keyword}" class="form-control" placeholder="Mã hoàn tiền HT, mã phiếu PTH, mã đơn, tên khách...">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold text-secondary mb-1">Trạng thái</label>
+                        <select name="trangThai" class="form-select">
+                            <option value="">Tất cả</option>
+                            <option value="CHO_HOAN_TIEN" th:selected="${selectedTrangThai == 'CHO_HOAN_TIEN'}">Chờ hoàn tiền</option>
+                            <option value="DA_HOAN_TIEN" th:selected="${selectedTrangThai == 'DA_HOAN_TIEN'}">Đã hoàn tiền</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex gap-2">
+                        <button type="submit" class="btn btn-danger fw-semibold flex-grow-1">Lọc</button>
+                        <a th:href="@{/admin/tra-hang/hoan-tien}" class="btn btn-outline-secondary">Xóa</a>
+                    </div>
+                </div>
+            </form>
+
+            <div class="card card-custom overflow-hidden">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light small text-uppercase">
+                        <tr>
+                            <th>Mã hoàn tiền</th>
+                            <th>Phiếu trả</th>
+                            <th>Khách hàng</th>
+                            <th>Phương thức &amp; Tài khoản</th>
+                            <th class="text-end">Số tiền</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${htPage.isEmpty()}">
+                            <td colspan="7" class="text-center text-muted py-5">Chưa có giao dịch hoàn tiền nào.</td>
+                        </tr>
+                        <tr th:each="ht : ${htPage.content}">
+                            <td class="fw-bold text-danger" th:text="${ht.maHoanTien}"></td>
+                            <td><a th:href="@{'/admin/tra-hang/' + ${ht.phieuTraHang.id}}" class="fw-semibold" th:text="${ht.phieuTraHang.maPhieu}"></a></td>
+                            <td th:text="${ht.phieuTraHang.khachHang.hoTen}"></td>
+                            <td class="small">
+                                <div class="fw-semibold" th:text="${T(com.luonvuituoi.shop.constant.TrangThaiTraHang).refundMethodLabel(ht.phuongThuc)}"></div>
+                                <div class="text-muted" th:text="${ht.thongTinTaiKhoan}"></div>
+                            </td>
+                            <td class="text-end fw-bold text-danger" th:text="${#numbers.formatDecimal(ht.soTien, 0, 'COMMA', 0, 'POINT')} + 'đ'"></td>
+                            <td>
+                                <span class="badge px-2 py-1"
+                                      th:classappend="${ht.trangThai == 'DA_HOAN_TIEN' ? 'bg-success-subtle text-success border' : 'bg-warning-subtle text-warning border'}"
+                                      th:text="${ht.trangThai == 'DA_HOAN_TIEN' ? 'Đã hoàn tiền' : 'Chờ hoàn tiền'}"></span>
+                                <div class="small text-muted" th:if="${ht.maGiaoDich != null}" th:text="'GD: ' + ${ht.maGiaoDich}"></div>
+                            </td>
+                            <td class="text-end">
+                                <form th:if="${ht.trangThai == 'CHO_HOAN_TIEN'}"
+                                      th:action="@{'/admin/tra-hang/' + ${ht.phieuTraHang.id} + '/hoan-tien'}"
+                                      method="post" class="d-inline-flex gap-1">
+                                    <input type="hidden" name="redirectTo" value="hoan-tien">
+                                    <input type="text" name="maGiaoDich" class="form-control form-control-sm" style="width: 130px;" placeholder="Mã GD...">
+                                    <button type="submit" class="btn btn-success btn-sm fw-semibold">Hoàn tiền</button>
+                                </form>
+                                <a th:if="${ht.trangThai == 'DA_HOAN_TIEN'}" th:href="@{'/admin/tra-hang/' + ${ht.phieuTraHang.id}}" class="btn btn-outline-dark btn-sm">Chi tiết</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

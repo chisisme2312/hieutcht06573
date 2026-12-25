@@ -71,6 +71,11 @@ public class BanHangTaiQuayController {
         return "admin/ban-hang/index";
     }
 
+    @GetMapping("/tao-hoa-don")
+    public String taoHoaDonGetFallback() {
+        return "redirect:/admin/ban-hang";
+    }
+
     @PostMapping("/tao-hoa-don")
     public String taoHoaDon(HttpSession session, RedirectAttributes ra) {
         AuthUser auth = (AuthUser) session.getAttribute(AuthServiceImpl.SESSION_USER_KEY);

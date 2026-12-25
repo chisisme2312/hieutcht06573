@@ -99,30 +99,30 @@
             </div>
 
             <!-- Thanh Tabs Trạng Thái Đơn Hàng (Gọn 1 hàng, đồng màu) -->
-            <div class="d-flex flex-wrap gap-1 mb-3">
+            <div class="d-flex flex-wrap gap-1 mb-3" id="orderStatusTabs">
                 <a th:href="@{/admin/qldhdh}" class="btn order-tab-btn" th:classappend="${trangThaiHienTai == null or trangThaiHienTai == ''} ? 'active' : ''">
-                    Tất cả <span class="badge bg-light text-dark border ms-1" th:text="${tongTatCa}">0</span>
+                    Tất cả <span class="badge bg-light text-dark border ms-1" data-count-key="tongTatCa" th:text="${tongTatCa}">0</span>
                 </a>
                 <a th:href="@{/admin/qldhdh(trangThai='Chờ xác nhận')}" class="btn order-tab-btn" th:classappend="${trangThaiHienTai == 'Chờ xác nhận'} ? 'active' : ''">
-                    Chờ xác nhận <span class="badge bg-light text-dark border ms-1" th:text="${soChoXacNhan}">0</span>
+                    Chờ xác nhận <span class="badge bg-light text-dark border ms-1" data-count-key="soChoXacNhan" th:text="${soChoXacNhan}">0</span>
                 </a>
                 <a th:href="@{/admin/qldhdh(trangThai='Đã xác nhận')}" class="btn order-tab-btn" th:classappend="${trangThaiHienTai == 'Đã xác nhận'} ? 'active' : ''">
-                    Đã xác nhận <span class="badge bg-light text-dark border ms-1" th:text="${soDaXacNhan}">0</span>
+                    Đã xác nhận <span class="badge bg-light text-dark border ms-1" data-count-key="soDaXacNhan" th:text="${soDaXacNhan}">0</span>
                 </a>
                 <a th:href="@{/admin/qldhdh(trangThai='Đang giao hàng')}" class="btn order-tab-btn" th:classappend="${trangThaiHienTai == 'Đang giao hàng'} ? 'active' : ''">
-                    Đang giao <span class="badge bg-light text-dark border ms-1" th:text="${soDangGiao}">0</span>
+                    Đang giao <span class="badge bg-light text-dark border ms-1" data-count-key="soDangGiao" th:text="${soDangGiao}">0</span>
                 </a>
                 <a th:href="@{/admin/qldhdh(trangThai='Đã hoàn thành')}" class="btn order-tab-btn" th:classappend="${trangThaiHienTai == 'Đã hoàn thành'} ? 'active' : ''">
-                    Hoàn thành <span class="badge bg-light text-dark border ms-1" th:text="${soHoanThanh}">0</span>
+                    Hoàn thành <span class="badge bg-light text-dark border ms-1" data-count-key="soHoanThanh" th:text="${soHoanThanh}">0</span>
                 </a>
                 <a th:href="@{/admin/qldhdh(trangThai='Đã hủy')}" class="btn order-tab-btn" th:classappend="${trangThaiHienTai == 'Đã hủy'} ? 'active' : ''">
-                    Đã hủy <span class="badge bg-light text-dark border ms-1" th:text="${soDaHuy}">0</span>
+                    Đã hủy <span class="badge bg-light text-dark border ms-1" data-count-key="soDaHuy" th:text="${soDaHuy}">0</span>
                 </a>
                 <a th:href="@{/admin/qldhdh(trangThai='Yêu cầu trả hàng')}" class="btn order-tab-btn" th:classappend="${trangThaiHienTai == 'Yêu cầu trả hàng'} ? 'active' : ''">
-                    Trả hàng <span class="badge bg-light text-dark border ms-1" th:text="${soYeuCauTraHang}">0</span>
+                    Trả hàng <span class="badge bg-light text-dark border ms-1" data-count-key="soYeuCauTraHang" th:text="${soYeuCauTraHang}">0</span>
                 </a>
                 <a th:href="@{/admin/qldhdh(trangThai='Đã hoàn tiền')}" class="btn order-tab-btn" th:classappend="${trangThaiHienTai == 'Đã hoàn tiền'} ? 'active' : ''">
-                    Hoàn tiền <span class="badge bg-light text-dark border ms-1" th:text="${soDaHoanTien}">0</span>
+                    Hoàn tiền <span class="badge bg-light text-dark border ms-1" data-count-key="soDaHoanTien" th:text="${soDaHoanTien}">0</span>
                 </a>
             </div>
 
@@ -178,7 +178,7 @@
                         </thead>
                         <tbody>
                         <th:block th:each="hd : ${hoaDon}">
-                        <tr>
+                        <tr th:fragment="orderRow(hd)" th:id="'order-row-' + ${hd.id}" th:attr="data-order-id=${hd.id},data-order-status=${hd.trangThai}">
                             <td>
                                 <a th:href="@{'/admin/hoa-don/' + ${hd.id}}" class="fw-bold text-danger text-decoration-none d-flex align-items-center gap-1" title="Bấm vào để xem chi tiết đơn hàng">
                                     <i class="bi bi-receipt"></i>
@@ -193,70 +193,95 @@
                             <td>
                                 <span class="badge bg-light text-dark border" th:text="${hd.giamGia != null ? hd.giamGia.maGiamGia : 'Không có'}"></span>
                             </td>
-                            <td>
+                            <td class="text-nowrap">
                                 <span class="fw-bold text-danger" th:text="${hd.tongTien != null ? #numbers.formatDecimal(hd.tongTien, 0, 'COMMA', 0, 'POINT') + ' đ' : '0 đ'}"></span>
                             </td>
-                            <td>
+                            <td class="text-nowrap">
                                 <span class="badge rounded-pill bg-light text-dark border fw-semibold"
                                       th:text="${hd.phuongThucThanhToan ? 'Chuyển khoản' : 'COD / Tiền mặt'}">
                                 </span>
+                                <div th:if="${hd.phuongThucThanhToan == true}" class="mt-1" style="font-size: 11px;">
+                                    <span th:if="${hd.daThanhToan == true}" class="text-success fw-semibold"><i class="bi bi-check-circle-fill"></i> Đã CK</span>
+                                    <span th:unless="${hd.daThanhToan == true}" class="text-muted">Chưa CK</span>
+                                </div>
                             </td>
                             <td>
-                                <div class="text-truncate text-secondary small" style="max-width: 180px;" th:title="${hd.diaChiGiaoHang}" th:text="${hd.diaChiGiaoHang != null ? hd.diaChiGiaoHang : 'Tại cửa hàng'}"></div>
+                                <div class="text-truncate text-secondary small" style="max-width: 170px;"
+                                     th:title="${hd.diaChiGiaoHang != null ? hd.diaChiGiaoHang : 'Tại cửa hàng'}"
+                                     th:text="${hd.diaChiGiaoHang != null ? hd.diaChiGiaoHang : 'Tại cửa hàng'}"></div>
                             </td>
-                            <td>
+                            <td class="text-nowrap">
                                 <span class="badge px-2 py-1 fw-semibold bg-light text-dark border"
                                       th:text="${hd.trangThai}">
                                 </span>
                                 <div th:if="${hd.trangThai == 'Đã hoàn thành' and hd.ngayHoanThanh != null}" class="text-success mt-1" style="font-size: 11px;">
                                     <i class="bi bi-check2-all"></i> <span th:text="${#temporals.format(hd.ngayHoanThanh, 'dd/MM/yyyy HH:mm')}"></span>
                                 </div>
-                                <div th:if="${hd.trangThai == 'Đã hủy' and hd.lyDoHuy != null}" class="text-danger mt-1" style="font-size: 11px; max-width: 160px;">
+                                <div th:if="${hd.trangThai == 'Đã hủy' and hd.lyDoHuy != null}" class="text-danger mt-1 text-truncate" style="font-size: 11px; max-width: 150px;" th:title="${hd.lyDoHuy}">
                                     <span th:text="'Lý do: ' + ${hd.lyDoHuy}"></span>
                                 </div>
                                 <span th:if="${hd.trangThai == 'Đã hủy' and hd.canHoanTien == true}" class="badge bg-warning text-dark mt-1" style="font-size: 10px;">Cần hoàn tiền</span>
                             </td>
-                            <td>
+                            <td class="text-nowrap">
                                 <span class="small text-muted" th:text="${hd.ngayTao != null ? #temporals.format(hd.ngayTao, 'dd/MM/yyyy HH:mm') : ''}"></span>
                             </td>
                             <td class="text-end col-actions">
                                 <div class="d-flex justify-content-end flex-nowrap gap-1">
-                                    <!-- Nút Xem chi tiết -->
+                                    <!-- Nút Xem chi tiết (luôn có) -->
                                     <a th:href="@{'/admin/hoa-don/' + ${hd.id}}" class="btn btn-outline-dark btn-sm fw-semibold" title="Xem chi tiết đơn hàng">
                                         <i class="bi bi-eye"></i> Xem
                                     </a>
 
-                                    <!-- Nút Cập nhật trạng thái kế tiếp -->
-                                    <form th:if="${hd.trangThai == 'Chờ xác nhận'}" th:action="@{/admin/don-hang/cap-nhat-trang-thai}" method="post" class="d-inline">
-                                        <input type="hidden" name="id" th:value="${hd.id}">
-                                        <input type="hidden" name="trangThaiMoi" value="Đã xác nhận">
-                                        <button type="submit" class="btn btn-outline-primary btn-sm fw-semibold" title="Xác nhận đơn">
-                                            <i class="bi bi-check2"></i> Duyệt
-                                        </button>
-                                    </form>
-                                    <form th:if="${hd.trangThai == 'Đã xác nhận'}" th:action="@{/admin/don-hang/cap-nhat-trang-thai}" method="post" class="d-inline">
-                                        <input type="hidden" name="id" th:value="${hd.id}">
-                                        <input type="hidden" name="trangThaiMoi" value="Đang giao hàng">
-                                        <button type="submit" class="btn btn-outline-info btn-sm fw-semibold" title="Giao hàng">
-                                            <i class="bi bi-truck"></i> Giao
-                                        </button>
-                                    </form>
-                                    <form th:if="${hd.trangThai == 'Đang giao hàng'}" th:action="@{/admin/don-hang/cap-nhat-trang-thai}" method="post" class="d-inline">
-                                        <input type="hidden" name="id" th:value="${hd.id}">
-                                        <input type="hidden" name="trangThaiMoi" value="Đã hoàn thành">
-                                        <button type="submit" class="btn btn-outline-success btn-sm fw-semibold" title="Hoàn thành đơn">
-                                            <i class="bi bi-check-circle"></i> Xong
-                                        </button>
-                                    </form>
+                                    <!-- Đơn tại quầy (POS): chỉ [Xem] và [In] -->
+                                    <a th:if="${hd.hinhThucMuaHang == true}"
+                                       th:href="@{'/admin/hoa-don/' + ${hd.id} + '/in'}" target="_blank"
+                                       class="btn btn-outline-secondary btn-sm fw-semibold" title="In hóa đơn">
+                                        <i class="bi bi-printer"></i> In
+                                    </a>
 
-                                    <!-- Nút Hủy đơn (Hoàn kho tự động) -->
-                                    <form th:if="${hd.trangThai != 'Đã hoàn thành' and hd.trangThai != 'Đã hủy'}"
-                                          th:action="@{'/admin/don-hang/huy/' + ${hd.id}}" method="post" class="d-inline"
-                                          onsubmit="return confirm('Bạn có chắc chắn muốn hủy đơn hàng này? Hệ thống sẽ tự động hoàn trả số lượng vào kho.')">
-                                        <button type="submit" class="btn btn-outline-danger btn-sm fw-semibold" title="Hủy đơn">
-                                            <i class="bi bi-x-circle"></i> Hủy
-                                        </button>
-                                    </form>
+                                    <!-- Quy tắc nút cho đơn ONLINE -->
+                                    <th:block th:if="${hd.hinhThucMuaHang != true}">
+                                        <!-- Xác nhận đã nhận chuyển khoản -->
+                                        <form th:if="${hd.phuongThucThanhToan == true and hd.daThanhToan != true and (hd.trangThai == 'Chờ xác nhận' or hd.trangThai == 'Đã xác nhận')}"
+                                              th:action="@{/admin/don-hang/xac-nhan-thanh-toan}" method="post" class="d-inline js-ajax-order-form">
+                                            <input type="hidden" name="id" th:value="${hd.id}">
+                                            <button type="submit" class="btn btn-outline-success btn-sm fw-semibold" title="Xác nhận đã nhận tiền chuyển khoản">
+                                                <i class="bi bi-cash-coin"></i> Đã CK
+                                            </button>
+                                        </form>
+
+                                        <!-- Chờ xác nhận: [Xem] [Duyệt] [Hủy] -->
+                                        <form th:if="${hd.trangThai == 'Chờ xác nhận'}"
+                                              th:action="@{/admin/don-hang/cap-nhat-trang-thai}" method="post" class="d-inline js-ajax-order-form">
+                                            <input type="hidden" name="id" th:value="${hd.id}">
+                                            <input type="hidden" name="trangThaiMoi" value="Đã xác nhận">
+                                            <input type="hidden" name="expectedTrangThai" th:value="${hd.trangThai}">
+                                            <button type="submit" class="btn btn-outline-primary btn-sm fw-semibold" title="Xác nhận đơn">
+                                                <i class="bi bi-check2"></i> Duyệt
+                                            </button>
+                                        </form>
+
+                                        <!-- Đã xác nhận: [Xem] [Giao] [Hủy] -->
+                                        <form th:if="${hd.trangThai == 'Đã xác nhận'}"
+                                              th:action="@{/admin/don-hang/cap-nhat-trang-thai}" method="post" class="d-inline js-ajax-order-form">
+                                            <input type="hidden" name="id" th:value="${hd.id}">
+                                            <input type="hidden" name="trangThaiMoi" value="Đang giao hàng">
+                                            <input type="hidden" name="expectedTrangThai" th:value="${hd.trangThai}">
+                                            <button type="submit" class="btn btn-outline-info btn-sm fw-semibold" title="Giao hàng">
+                                                <i class="bi bi-truck"></i> Giao
+                                            </button>
+                                        </form>
+
+                                        <!-- Hủy chỉ hiện ở Chờ xác nhận / Đã xác nhận (mở modal xác nhận) -->
+                                        <form th:if="${hd.trangThai == 'Chờ xác nhận' or hd.trangThai == 'Đã xác nhận'}"
+                                              th:action="@{'/admin/don-hang/huy/' + ${hd.id}}" method="post" class="d-inline js-ajax-cancel-form"
+                                              th:attr="data-order-id=${hd.id},data-order-code=${hd.maHoaDon},data-expected-status=${hd.trangThai}">
+                                            <input type="hidden" name="expectedTrangThai" th:value="${hd.trangThai}">
+                                            <button type="button" class="btn btn-outline-danger btn-sm fw-semibold js-open-cancel-modal" title="Hủy đơn">
+                                                <i class="bi bi-x-circle"></i> Hủy
+                                            </button>
+                                        </form>
+                                    </th:block>
                                 </div>
                             </td>
                         </tr>
@@ -275,34 +300,150 @@
     </div>
 </div>
 
+<!-- Modal Xác Nhận Hủy Đơn -->
+<div class="modal fade" id="modalHuyDonAdmin" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold text-danger"><i class="bi bi-exclamation-triangle me-2"></i>Xác nhận hủy đơn hàng</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">Bạn chắc chắn muốn hủy đơn <strong id="cancelModalOrderCode" class="text-danger"></strong>?</p>
+                <p class="small text-muted mb-3">Lưu ý: Đơn đã hủy sẽ không cộng lại tồn kho (chỉ hoàn lượt voucher nếu có).</p>
+                <label class="form-label small fw-semibold">Lý do hủy (tùy chọn)</label>
+                <input type="text" id="cancelModalReason" class="form-control form-control-sm" maxlength="300" placeholder="Nhập lý do hủy...">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-danger btn-sm fw-bold" id="btnConfirmCancelModal">Xác nhận hủy</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1090;">
+    <div id="adminOrderToast" class="toast align-items-center border-0 shadow" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body fw-semibold" id="adminOrderToastBody"></div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+
 <!-- Scripts -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-    document.addEventListener("submit", function () {
-        try {
-            const wrap = document.querySelector(".orders-table-wrap");
-            sessionStorage.setItem("qldh_scroll_state", JSON.stringify({
-                y: window.scrollY || window.pageYOffset || 0,
-                tableTop: wrap ? wrap.scrollTop : 0
-            }));
-        } catch (e) {}
-    });
+    function getCsrfToken() {
+        const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+        return match ? decodeURIComponent(match[1]) : "";
+    }
 
-    document.addEventListener("DOMContentLoaded", function () {
+    function showOrderToast(message, isSuccess) {
+        const toastEl = document.getElementById("adminOrderToast");
+        const bodyEl = document.getElementById("adminOrderToastBody");
+        if (!toastEl || !bodyEl) return;
+        toastEl.className = "toast align-items-center border-0 shadow text-white " + (isSuccess ? "bg-success" : "bg-danger");
+        bodyEl.textContent = message;
+        bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 3200 }).show();
+    }
+
+    function updateTabCounts(counts) {
+        if (!counts) return;
+        document.querySelectorAll("[data-count-key]").forEach(el => {
+            const key = el.getAttribute("data-count-key");
+            if (counts[key] !== undefined) {
+                el.textContent = counts[key];
+            }
+        });
+    }
+
+    function appendFilterParamsToFormData(formData) {
+        const params = new URLSearchParams(window.location.search);
+        const map = {
+            trangThai: "filterTrangThai",
+            keyword: "filterKeyword",
+            phuongThuc: "filterPhuongThuc",
+            tuNgay: "filterTuNgay",
+            denNgay: "filterDenNgay"
+        };
+        Object.keys(map).forEach(k => {
+            const val = params.get(k);
+            if (val) formData.set(map[k], val);
+        });
+    }
+
+    async function sendOrderAjax(actionUrl, formData, triggerBtn) {
+        const wrap = document.querySelector(".orders-table-wrap");
+        const winY = window.scrollY;
+        const tblTop = wrap ? wrap.scrollTop : 0;
+        const tblLeft = wrap ? wrap.scrollLeft : 0;
+
+        if (triggerBtn) triggerBtn.disabled = true;
         try {
-            const raw = sessionStorage.getItem("qldh_scroll_state");
-            if (raw) {
-                sessionStorage.removeItem("qldh_scroll_state");
-                const state = JSON.parse(raw);
-                const wrap = document.querySelector(".orders-table-wrap");
-                if (wrap && typeof state.tableTop === "number") {
-                    wrap.scrollTop = state.tableTop;
-                }
-                if (typeof state.y === "number") {
-                    requestAnimationFrame(() => window.scrollTo({ top: state.y, behavior: "instant" }));
+            appendFilterParamsToFormData(formData);
+            const res = await fetch(actionUrl, {
+                method: "POST",
+                headers: {
+                    "X-Ajax-Row": "true",
+                    "X-XSRF-TOKEN": getCsrfToken()
+                },
+                body: formData
+            });
+            const data = await res.json();
+            if (data.rowHtml) {
+                const temp = document.createElement("tbody");
+                temp.innerHTML = data.rowHtml.trim();
+                const newRow = temp.querySelector("tr");
+                if (newRow && newRow.id) {
+                    const oldRow = document.getElementById(newRow.id);
+                    if (oldRow) oldRow.replaceWith(newRow);
                 }
             }
-        } catch (e) {}
+            updateTabCounts(data.counts);
+            showOrderToast(data.message || (res.ok ? "Cập nhật thành công" : "Có lỗi xảy ra"), res.ok && data.ok);
+            window.scrollTo(0, winY);
+            if (wrap) {
+                wrap.scrollTop = tblTop;
+                wrap.scrollLeft = tblLeft;
+            }
+        } catch (err) {
+            showOrderToast("Lỗi kết nối máy chủ!", false);
+        } finally {
+            if (triggerBtn) triggerBtn.disabled = false;
+        }
+    }
+
+    let pendingCancelForm = null;
+    document.addEventListener("submit", function (e) {
+        const form = e.target;
+        if (form.classList && form.classList.contains("js-ajax-order-form")) {
+            e.preventDefault();
+            const btn = form.querySelector("button[type='submit']");
+            sendOrderAjax(form.getAttribute("action"), new FormData(form), btn);
+        }
+    });
+
+    document.addEventListener("click", function (e) {
+        const btn = e.target.closest(".js-open-cancel-modal");
+        if (!btn) return;
+        const form = btn.closest("form.js-ajax-cancel-form");
+        if (!form) return;
+        pendingCancelForm = form;
+        document.getElementById("cancelModalOrderCode").textContent = form.getAttribute("data-order-code") || "";
+        document.getElementById("cancelModalReason").value = "";
+        bootstrap.Modal.getOrCreateInstance(document.getElementById("modalHuyDonAdmin")).show();
+    });
+
+    document.getElementById("btnConfirmCancelModal").addEventListener("click", async function () {
+        if (!pendingCancelForm) return;
+        const fd = new FormData(pendingCancelForm);
+        fd.set("lyDoHuy", document.getElementById("cancelModalReason").value || "");
+        const modal = bootstrap.Modal.getInstance(document.getElementById("modalHuyDonAdmin"));
+        await sendOrderAjax(pendingCancelForm.getAttribute("action"), fd, this);
+        if (modal) modal.hide();
+        pendingCancelForm = null;
     });
 </script>
 </body>

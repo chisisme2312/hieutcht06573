@@ -160,14 +160,92 @@
             color: var(--primary-red);
         }
 
-        /* Filter Sidebar */
+        /* Filter Sidebar: sticky cuộn riêng dưới header */
+        :root {
+            --header-h: 120px;
+        }
         .filter-sidebar {
             background: #ffffff;
             border: 1px solid var(--border-color);
             border-radius: 12px;
-            padding: 24px;
+            display: flex;
+            flex-direction: column;
             position: sticky;
-            top: 90px;
+            top: calc(var(--header-h) + 12px);
+            max-height: calc(100vh - var(--header-h) - 24px);
+            overflow: hidden;
+        }
+        .filter-sidebar-scroll {
+            padding: 20px 20px 10px;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            scrollbar-width: thin;
+            scrollbar-color: #cbd5e1 transparent;
+            flex: 1 1 auto;
+        }
+        .filter-sidebar-scroll::-webkit-scrollbar { width: 5px; }
+        .filter-sidebar-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+        .filter-sidebar-footer {
+            padding: 12px 20px 16px;
+            background: #ffffff;
+            border-top: 1px solid var(--border-color);
+            flex-shrink: 0;
+        }
+        .filter-drawer-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            z-index: 1045;
+        }
+        .filter-drawer-backdrop.show { display: block; }
+        @media (max-width: 991.98px) {
+            .filter-sidebar-col {
+                position: fixed;
+                top: 0;
+                left: 0;
+                bottom: 0;
+                width: min(340px, 88vw);
+                z-index: 1050;
+                padding: 0 !important;
+                transform: translateX(-105%);
+                transition: transform 0.25s ease;
+            }
+            .filter-sidebar-col.open {
+                transform: translateX(0);
+            }
+            .filter-sidebar {
+                position: static;
+                height: 100vh;
+                max-height: 100vh;
+                border-radius: 0;
+                border: none;
+            }
+        }
+        .btn-clear-group {
+            font-size: 11.5px;
+            color: #64748b;
+            background: none;
+            border: none;
+            padding: 0;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+        .btn-clear-group:hover { color: var(--primary-red); }
+        .price-preset-chip {
+            display: inline-block;
+            padding: 4px 9px;
+            font-size: 11.5px;
+            border: 1px solid var(--border-color);
+            border-radius: 999px;
+            background: #f8fafc;
+            color: #334155;
+            cursor: pointer;
+            margin: 0 4px 6px 0;
+        }
+        .price-preset-chip:hover {
+            border-color: var(--primary-red);
+            color: var(--primary-red);
         }
 
         .filter-title {
@@ -222,7 +300,8 @@
             margin: 0 6px 8px 0;
         }
 
-        .pill-select input[type="radio"] {
+        .pill-select input[type="radio"],
+        .pill-select input[type="checkbox"] {
             display: none;
         }
 
@@ -237,9 +316,11 @@
             transition: all 0.2s;
             background: #ffffff;
             color: #4b5563;
+            user-select: none;
         }
 
-        .pill-select input[type="radio"]:checked + label {
+        .pill-select input[type="radio"]:checked + label,
+        .pill-select input[type="checkbox"]:checked + label {
             background: var(--primary-black);
             color: #ffffff;
             border-color: var(--primary-black);
@@ -612,285 +693,292 @@
 </div>
 
 <!-- 4. Main Body: Filter Sidebar & Products Grid -->
+<div class="filter-drawer-backdrop" id="filterDrawerBackdrop"></div>
 <main class="container my-5">
+    <!-- Nút mở drawer bộ lọc trên mobile/tablet (< 992px) -->
+    <div class="d-flex d-lg-none justify-content-between align-items-center mb-3">
+        <button type="button" class="btn btn-outline-dark btn-sm fw-bold px-3" id="btnOpenFilterDrawer">
+            <i class="bi bi-sliders me-1"></i> Bộ lọc
+            <span class="badge bg-danger ms-1" id="mobileFilterBadge" th:text="${activeFilterCount}">0</span>
+        </button>
+    </div>
+
     <div class="row g-4">
-        
+
         <!-- Left: Bộ lọc đa năng (Multi-criteria Filter) -->
-        <div class="col-lg-3 col-md-4">
+        <div class="col-lg-3 filter-sidebar-col" id="filterSidebarCol">
             <div class="filter-sidebar">
-                <form id="filterForm" action="/san-pham" method="GET">
-                    
-                    <div class="filter-title">
-                        <span><i class="bi bi-sliders me-2"></i>Bộ Lọc Đa Năng</span>
-                        <a href="/san-pham" class="text-danger fs-6 text-decoration-none" title="Đặt lại bộ lọc">
-                            <i class="bi bi-arrow-counterclockwise"></i>
+                <form id="filterForm" action="/san-pham" method="GET" class="d-flex flex-column h-100" style="min-height: 0;">
+                    <div class="filter-sidebar-scroll">
+                        <div class="filter-title">
+                            <span><i class="bi bi-sliders me-2"></i>Bộ Lọc Đa Năng</span>
+                            <div class="d-flex align-items-center gap-2">
+                                <button type="button" class="btn btn-link p-0 text-danger fs-6 text-decoration-none js-reset-all" title="Xóa tất cả bộ lọc">
+                                    <i class="bi bi-arrow-counterclockwise"></i>
+                                </button>
+                                <button type="button" class="btn-close d-lg-none" id="btnCloseFilterDrawer" aria-label="Đóng"></button>
+                            </div>
+                        </div>
+
+                        <input type="hidden" name="keyword" id="hiddenKeywordInput" th:value="${selectedKeyword}">
+                        <input type="hidden" name="sort" id="hiddenSortInput" th:value="${selectedSort}">
+
+                        <!-- 1. Lọc theo Loại Sản Phẩm (Checkbox chọn nhiều) -->
+                        <div class="filter-group" data-group="loai">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="filter-label mb-0"><i class="bi bi-tag-fill me-1"></i>Loại Sản Phẩm</span>
+                                <button type="button" class="btn-clear-group" onclick="clearFilterGroup('loai')">Bỏ chọn</button>
+                            </div>
+                            <div class="form-check filter-item" th:each="loai : ${danhSachLoai}">
+                                <input class="form-check-input js-auto-filter" type="checkbox" name="loai" th:id="'loai_' + ${loai.id}"
+                                       th:value="${loai.id}" th:checked="${selectedLoaiIds != null and selectedLoaiIds.contains(loai.id)}">
+                                <label class="form-check-label" th:for="'loai_' + ${loai.id}" th:text="${loai.tenLoaiSanPham}">Áo thun</label>
+                            </div>
+                        </div>
+
+                        <!-- 2. Lọc theo Khoảng Giá (Nhập tay + Chip gợi ý) -->
+                        <div class="filter-group" data-group="gia">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="filter-label mb-0"><i class="bi bi-cash-stack me-1"></i>Khoảng Giá (VNĐ)</span>
+                                <button type="button" class="btn-clear-group" onclick="clearPriceGroup()">Bỏ chọn</button>
+                            </div>
+                            <div class="row g-2 mb-2">
+                                <div class="col-6">
+                                    <input type="text" inputmode="numeric" name="giaMin" id="inputGiaMin"
+                                           th:value="${selectedGiaMin != null ? #numbers.formatDecimal(selectedGiaMin, 0, 'POINT', 0, 'POINT') : ''}"
+                                           class="form-control form-control-sm js-money-input" placeholder="Từ (0)">
+                                </div>
+                                <div class="col-6">
+                                    <input type="text" inputmode="numeric" name="giaMax" id="inputGiaMax"
+                                           th:value="${selectedGiaMax != null ? #numbers.formatDecimal(selectedGiaMax, 0, 'POINT', 0, 'POINT') : ''}"
+                                           class="form-control form-control-sm js-money-input" placeholder="Đến">
+                                </div>
+                            </div>
+                            <div id="priceRangeErrorMsg" class="text-danger small mb-2"
+                                 th:classappend="${priceRangeError == null} ? 'd-none'"
+                                 th:text="${priceRangeError}"></div>
+                            <div class="mt-1">
+                                <button type="button" class="price-preset-chip" data-min="0" data-max="199999">Dưới 200.000đ</button>
+                                <button type="button" class="price-preset-chip" data-min="200000" data-max="350000">200.000đ - 350.000đ</button>
+                                <button type="button" class="price-preset-chip" data-min="350000" data-max="500000">350.000đ - 500.000đ</button>
+                                <button type="button" class="price-preset-chip" data-min="500000" data-max="">Trên 500.000đ</button>
+                            </div>
+                        </div>
+
+                        <!-- 3. Lọc theo Màu Sắc (Chip bật/tắt nhiều) -->
+                        <div class="filter-group" data-group="mau">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="filter-label mb-0"><i class="bi bi-palette-fill me-1"></i>Màu Sắc</span>
+                                <button type="button" class="btn-clear-group" onclick="clearFilterGroup('mau')">Bỏ chọn</button>
+                            </div>
+                            <div>
+                                <div class="pill-select" th:each="mau : ${danhSachMauSac}">
+                                    <input type="checkbox" class="js-auto-filter" name="mau" th:id="'mau_' + ${mau.id}" th:value="${mau.id}"
+                                           th:checked="${selectedMauIds != null and selectedMauIds.contains(mau.id)}">
+                                    <label th:for="'mau_' + ${mau.id}" th:text="${mau.tenMauSac}">Đen</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 4. Lọc theo Kích Cỡ (Chip bật/tắt nhiều) -->
+                        <div class="filter-group" data-group="size">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="filter-label mb-0"><i class="bi bi-rulers me-1"></i>Kích Cỡ (Size)</span>
+                                <button type="button" class="btn-clear-group" onclick="clearFilterGroup('size')">Bỏ chọn</button>
+                            </div>
+                            <div>
+                                <div class="pill-select" th:each="sz : ${danhSachKichThuoc}">
+                                    <input type="checkbox" class="js-auto-filter" name="size" th:id="'size_' + ${sz.id}" th:value="${sz.id}"
+                                           th:checked="${selectedSizeIds != null and selectedSizeIds.contains(sz.id)}">
+                                    <label th:for="'size_' + ${sz.id}" th:text="${sz.tenKichThuoc}">L</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 5. Lọc theo Chất Liệu (Checkbox chọn nhiều) -->
+                        <div class="filter-group" data-group="chatLieu">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="filter-label mb-0"><i class="bi bi-layers-fill me-1"></i>Chất Liệu</span>
+                                <button type="button" class="btn-clear-group" onclick="clearFilterGroup('chatLieu')">Bỏ chọn</button>
+                            </div>
+                            <div class="form-check filter-item" th:each="cl : ${danhSachChatLieu}">
+                                <input class="form-check-input js-auto-filter" type="checkbox" name="chatLieu" th:id="'cl_' + ${cl.id}"
+                                       th:value="${cl.id}" th:checked="${selectedChatLieuIds != null and selectedChatLieuIds.contains(cl.id)}">
+                                <label class="form-check-label" th:for="'cl_' + ${cl.id}" th:text="${cl.tenChatLieu}">Cotton</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Thanh Áp dụng / Xóa lọc dính đáy sidebar -->
+                    <div class="filter-sidebar-footer">
+                        <button type="submit" class="btn btn-filter-apply" id="btnApplyFilter">
+                            <i class="bi bi-funnel-fill me-1"></i> Áp dụng
+                        </button>
+                        <a href="/san-pham" class="btn-filter-reset js-reset-all">
+                            <i class="bi bi-x-circle me-1"></i> Xóa tất cả
                         </a>
                     </div>
-
-                    <!-- Giữ lại từ khóa tìm kiếm nếu có -->
-                    <input type="hidden" name="keyword" th:value="${selectedKeyword}" th:if="${selectedKeyword != null and !selectedKeyword.blank}">
-
-                    <!-- 1. Lọc theo Loại Áo -->
-                    <div class="filter-group">
-                        <span class="filter-label"><i class="bi bi-tag-fill me-1"></i>Loại Sản Phẩm</span>
-                        <div class="form-check filter-item">
-                            <input class="form-check-input" type="radio" name="loaiSanPhamId" id="loai_all" value="" 
-                                   th:checked="${selectedLoaiId == null}" onchange="document.getElementById('filterForm').submit()">
-                            <label class="form-check-label fw-bold" for="loai_all">Tất cả loại áo</label>
-                        </div>
-                        <div class="form-check filter-item" th:each="loai : ${danhSachLoai}">
-                            <input class="form-check-input" type="radio" name="loaiSanPhamId" th:id="'loai_' + ${loai.id}" 
-                                   th:value="${loai.id}" th:checked="${selectedLoaiId == loai.id}" 
-                                   onchange="document.getElementById('filterForm').submit()">
-                            <label class="form-check-label" th:for="'loai_' + ${loai.id}" th:text="${loai.tenLoaiSanPham}">Áo thun</label>
-                        </div>
-                    </div>
-
-                    <!-- 2. Lọc theo Khoảng Giá -->
-                    <div class="filter-group">
-                        <span class="filter-label"><i class="bi bi-cash-stack me-1"></i>Khoảng Giá</span>
-                        
-                        <div class="form-check filter-item">
-                            <input class="form-check-input" type="radio" name="mucGia" id="gia_all" value="" 
-                                   th:checked="${selectedMucGia == null or selectedMucGia == ''}" onchange="document.getElementById('filterForm').submit()">
-                            <label class="form-check-label fw-bold" for="gia_all">Tất cả mức giá</label>
-                        </div>
-                        <div class="form-check filter-item">
-                            <input class="form-check-input" type="radio" name="mucGia" id="gia_1" value="duoi-200k" 
-                                   th:checked="${selectedMucGia == 'duoi-200k'}" onchange="document.getElementById('filterForm').submit()">
-                            <label class="form-check-label" for="gia_1">Dưới 200.000đ</label>
-                        </div>
-                        <div class="form-check filter-item">
-                            <input class="form-check-input" type="radio" name="mucGia" id="gia_2" value="200k-350k" 
-                                   th:checked="${selectedMucGia == '200k-350k'}" onchange="document.getElementById('filterForm').submit()">
-                            <label class="form-check-label" for="gia_2">200.000đ - 350.000đ</label>
-                        </div>
-                        <div class="form-check filter-item">
-                            <input class="form-check-input" type="radio" name="mucGia" id="gia_3" value="350k-500k" 
-                                   th:checked="${selectedMucGia == '350k-500k'}" onchange="document.getElementById('filterForm').submit()">
-                            <label class="form-check-label" for="gia_3">350.000đ - 500.000đ</label>
-                        </div>
-                        <div class="form-check filter-item">
-                            <input class="form-check-input" type="radio" name="mucGia" id="gia_4" value="tren-500k" 
-                                   th:checked="${selectedMucGia == 'tren-500k'}" onchange="document.getElementById('filterForm').submit()">
-                            <label class="form-check-label" for="gia_4">Trên 500.000đ</label>
-                        </div>
-                    </div>
-
-                    <!-- 3. Lọc theo Màu Sắc -->
-                    <div class="filter-group">
-                        <span class="filter-label"><i class="bi bi-palette-fill me-1"></i>Màu Sắc</span>
-                        <div>
-                            <div class="pill-select">
-                                <input type="radio" name="mauSacId" id="mau_all" value="" 
-                                       th:checked="${selectedMauSacId == null}" onchange="document.getElementById('filterForm').submit()">
-                                <label for="mau_all">Tất cả</label>
-                            </div>
-                            <div class="pill-select" th:each="mau : ${danhSachMauSac}">
-                                <input type="radio" name="mauSacId" th:id="'mau_' + ${mau.id}" th:value="${mau.id}" 
-                                       th:checked="${selectedMauSacId == mau.id}" onchange="document.getElementById('filterForm').submit()">
-                                <label th:for="'mau_' + ${mau.id}" th:text="${mau.tenMauSac}">Đen</label>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- 4. Lọc theo Kích Cỡ -->
-                    <div class="filter-group">
-                        <span class="filter-label"><i class="bi bi-rulers me-1"></i>Kích Cỡ (Size)</span>
-                        <div>
-                            <div class="pill-select">
-                                <input type="radio" name="kichThuocId" id="size_all" value="" 
-                                       th:checked="${selectedKichThuocId == null}" onchange="document.getElementById('filterForm').submit()">
-                                <label for="size_all">Tất cả</label>
-                            </div>
-                            <div class="pill-select" th:each="size : ${danhSachKichThuoc}">
-                                <input type="radio" name="kichThuocId" th:id="'size_' + ${size.id}" th:value="${size.id}" 
-                                       th:checked="${selectedKichThuocId == size.id}" onchange="document.getElementById('filterForm').submit()">
-                                <label th:for="'size_' + ${size.id}" th:text="${size.tenKichThuoc}">L</label>
-                            </div>
-                        </div>
-                    </div>
-
-                    <button type="submit" class="btn btn-filter-apply mt-2">
-                        <i class="bi bi-funnel-fill me-1"></i> Lọc Kết Quả
-                    </button>
-                    <a href="/san-pham" class="btn-filter-reset">
-                        <i class="bi bi-x-circle me-1"></i> Xóa Tất Cả Bộ Lọc
-                    </a>
-
                 </form>
             </div>
         </div>
 
         <!-- Right: Danh sách sản phẩm & Sắp xếp -->
-        <div class="col-lg-9 col-md-8">
-            
-            <!-- Toolbar: Tìm kiếm, Bộ lọc đang áp dụng, Sắp xếp -->
-            <div class="bg-white border rounded-3 p-3 mb-4 shadow-sm">
+        <div class="col-lg-9">
+
+            <!-- Toolbar: Tìm kiếm, Sắp xếp -->
+            <div class="bg-white border rounded-3 p-3 mb-3 shadow-sm">
                 <div class="row align-items-center g-3">
-                    
-                    <!-- Thanh tìm kiếm trực tiếp -->
                     <div class="col-md-6">
-                        <form action="/san-pham" method="GET" class="d-flex">
-                            <input type="text" name="keyword" th:value="${selectedKeyword}" class="form-control form-control-sm me-2" placeholder="Tìm theo tên sản phẩm, mã...">
-                            <input type="hidden" name="loaiSanPhamId" th:value="${selectedLoaiId}" th:if="${selectedLoaiId != null}">
-                            <input type="hidden" name="mauSacId" th:value="${selectedMauSacId}" th:if="${selectedMauSacId != null}">
-                            <input type="hidden" name="kichThuocId" th:value="${selectedKichThuocId}" th:if="${selectedKichThuocId != null}">
-                            <input type="hidden" name="mucGia" th:value="${selectedMucGia}" th:if="${selectedMucGia != null}">
-                            <input type="hidden" name="sort" th:value="${selectedSort}" th:if="${selectedSort != null}">
+                        <form action="/san-pham" method="GET" class="d-flex" id="inlineSearchForm">
+                            <input type="text" name="keyword" id="inlineKeywordInput" th:value="${selectedKeyword}" class="form-control form-control-sm me-2" placeholder="Tìm theo tên sản phẩm, mã...">
                             <button type="submit" class="btn btn-sm btn-dark px-3 fw-bold">
                                 <i class="bi bi-search"></i>
                             </button>
                         </form>
                     </div>
-
-                    <!-- Dropdown Sắp xếp -->
                     <div class="col-md-6 d-flex align-items-center justify-content-md-end gap-2">
-                        <span class="text-muted fs-7 small text-nowrap"><i class="bi bi-sort-down me-1"></i>Sắp xếp:</span>
-                        <select class="form-select form-select-sm" style="max-width: 200px;" 
-                                onchange="location.href=this.value;">
-                            <option th:value="@{/san-pham(keyword=${selectedKeyword}, loaiSanPhamId=${selectedLoaiId}, mauSacId=${selectedMauSacId}, kichThuocId=${selectedKichThuocId}, mucGia=${selectedMucGia}, sort='moi-nhat')}"
-                                    th:selected="${selectedSort == 'moi-nhat'}">Mới nhất</option>
-                            <option th:value="@{/san-pham(keyword=${selectedKeyword}, loaiSanPhamId=${selectedLoaiId}, mauSacId=${selectedMauSacId}, kichThuocId=${selectedKichThuocId}, mucGia=${selectedMucGia}, sort='gia-tang')}"
-                                    th:selected="${selectedSort == 'gia-tang'}">Giá tăng dần</option>
-                            <option th:value="@{/san-pham(keyword=${selectedKeyword}, loaiSanPhamId=${selectedLoaiId}, mauSacId=${selectedMauSacId}, kichThuocId=${selectedKichThuocId}, mucGia=${selectedMucGia}, sort='gia-giam')}"
-                                    th:selected="${selectedSort == 'gia-giam'}">Giá giảm dần</option>
-                            <option th:value="@{/san-pham(keyword=${selectedKeyword}, loaiSanPhamId=${selectedLoaiId}, mauSacId=${selectedMauSacId}, kichThuocId=${selectedKichThuocId}, mucGia=${selectedMucGia}, sort='ten-az')}"
-                                    th:selected="${selectedSort == 'ten-az'}">Tên A - Z</option>
+                        <span class="text-muted small text-nowrap"><i class="bi bi-sort-down me-1"></i>Sắp xếp:</span>
+                        <select class="form-select form-select-sm" id="sortSelect" style="max-width: 200px;">
+                            <option value="moi-nhat" th:selected="${selectedSort == 'moi-nhat'}">Mới nhất</option>
+                            <option value="gia-tang" th:selected="${selectedSort == 'gia-tang'}">Giá tăng dần</option>
+                            <option value="gia-giam" th:selected="${selectedSort == 'gia-giam'}">Giá giảm dần</option>
+                            <option value="ten-az" th:selected="${selectedSort == 'ten-az'}">Tên A - Z</option>
                         </select>
                     </div>
-
-                </div>
-
-                <!-- Đếm số lượng sản phẩm & Filter pills -->
-                <div class="d-flex flex-wrap align-items-center justify-content-between pt-3 mt-3 border-top">
-                    <div>
-                        <span class="small text-muted">Hiển thị <strong th:text="${totalElements}">0</strong> sản phẩm phù hợp</span>
-                    </div>
-
-                    <div class="d-flex flex-wrap align-items-center mt-2 mt-md-0">
-                        <span class="small text-secondary me-2" th:if="${(selectedKeyword != null and !selectedKeyword.blank) or selectedLoaiId != null or selectedMauSacId != null or selectedKichThuocId != null or (selectedMucGia != null and !selectedMucGia.blank)}">Đang lọc:</span>
-                        
-                        <a th:if="${selectedKeyword != null and !selectedKeyword.blank}" 
-                           th:href="@{/san-pham(loaiSanPhamId=${selectedLoaiId}, mauSacId=${selectedMauSacId}, kichThuocId=${selectedKichThuocId}, mucGia=${selectedMucGia}, sort=${selectedSort})}" 
-                           class="filter-badge">
-                            Từ khóa: "<span th:text="${selectedKeyword}"></span>" <i class="bi bi-x"></i>
-                        </a>
-
-                        <a th:if="${selectedMucGia != null and !selectedMucGia.blank}" 
-                           th:href="@{/san-pham(keyword=${selectedKeyword}, loaiSanPhamId=${selectedLoaiId}, mauSacId=${selectedMauSacId}, kichThuocId=${selectedKichThuocId}, sort=${selectedSort})}" 
-                           class="filter-badge">
-                            Giá: <span th:text="${selectedMucGia}"></span> <i class="bi bi-x"></i>
-                        </a>
-
-                        <a th:if="${(selectedKeyword != null and !selectedKeyword.blank) or selectedLoaiId != null or selectedMauSacId != null or selectedKichThuocId != null or (selectedMucGia != null and !selectedMucGia.blank)}"
-                           href="/san-pham" class="small text-danger fw-bold ms-2 text-decoration-none">
-                            Xóa hết
-                        </a>
-                    </div>
                 </div>
             </div>
 
-            <!-- Empty state nếu không tìm thấy sản phẩm -->
-            <div th:if="${danhSachSanPham == null or danhSachSanPham.empty}" class="text-center py-5 bg-white border rounded-3 my-4">
-                <i class="bi bi-search text-muted" style="font-size: 54px;"></i>
-                <h5 class="fw-bold mt-3">Không tìm thấy sản phẩm nào!</h5>
-                <p class="text-muted small">Vui lòng thử thay đổi từ khóa tìm kiếm hoặc bỏ bớt các tiêu chí lọc bên trái.</p>
-                <a href="/san-pham" class="btn btn-sm btn-dark px-4 py-2 mt-2">
-                    <i class="bi bi-arrow-clockwise me-1"></i> Xem Tất Cả Sản Phẩm
-                </a>
-            </div>
+            <!-- Fragment kết quả sản phẩm (cập nhật qua AJAX không reload) -->
+            <div id="productResultsContainer" th:fragment="productResultsFragment"
+                 th:attr="data-active-count=${activeFilterCount}">
 
-            <!-- Product Grid -->
-            <div class="row g-4" th:unless="${danhSachSanPham == null or danhSachSanPham.empty}">
-                <div class="col-6 col-lg-4" th:each="sp : ${danhSachSanPham}">
-                    <div class="product-card" th:onclick="|window.location.href='@{/san-pham/{id}(id=${sp.id})}'|" style="cursor: pointer;">
-                        
-                        <!-- Ảnh sản phẩm -->
-                        <div class="product-thumb">
-                            <a th:href="@{'/san-pham/' + ${sp.id}}" class="d-block w-100 h-100">
-                                <img th:if="${sp.danhSachAnh != null and !sp.danhSachAnh.empty}" 
-                                     th:src="${sp.danhSachAnh.iterator().next().anhUrl}" 
-                                     onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600';"
-                                     th:alt="${sp.tenSanPham}">
-                                <img th:unless="${sp.danhSachAnh != null and !sp.danhSachAnh.empty}" 
-                                     src="https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600" 
-                                     onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600';"
-                                     th:alt="${sp.tenSanPham}">
-                            </a>
-                            
-                            <span class="tag-discount" th:if="${sp.danhSachChiTiet != null and !sp.danhSachChiTiet.empty and sp.danhSachChiTiet.iterator().next().khuyenMai != null}">
-                                -<span th:text="${sp.danhSachChiTiet.iterator().next().khuyenMai.phanTramGiam}">15</span>%
-                            </span>
+                <!-- Phía trên lưới: Tìm thấy N sản phẩm + các chip đang áp dụng -->
+                <div class="bg-white border rounded-3 p-3 mb-3 shadow-sm">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div class="small text-muted">
+                            Tìm thấy <strong class="text-dark" th:text="${totalElements}">0</strong> sản phẩm
                         </div>
+                        <div class="d-flex flex-wrap align-items-center gap-1" th:if="${activeFilterCount > 0}">
+                            <span class="small text-secondary me-1">Đang lọc:</span>
 
-                        <!-- Thông tin sản phẩm -->
-                        <div class="product-info">
-                            <div class="tag-brand" th:text="${sp.nhaCungCap != null ? sp.nhaCungCap.tenNhaCungCap : 'LUÔN VUI TƯƠI'}">COOLMATE</div>
-                            
-                            <a th:href="@{'/san-pham/' + ${sp.id}}" class="product-title" th:text="${sp.tenSanPham}">
-                                Áo Polo Nam Classic
+                            <button type="button" class="filter-badge border-0 js-remove-chip" data-type="keyword"
+                                    th:if="${selectedKeyword != null and !selectedKeyword.blank}">
+                                Từ khóa: "<span th:text="${selectedKeyword}"></span>" <i class="bi bi-x"></i>
+                            </button>
+
+                            <button type="button" class="filter-badge border-0 js-remove-chip" data-type="loai"
+                                    th:each="id : ${selectedLoaiIds}" th:attr="data-id=${id}">
+                                Loại: <span th:text="${loaiNameMap[id]}"></span> <i class="bi bi-x"></i>
+                            </button>
+
+                            <button type="button" class="filter-badge border-0 js-remove-chip" data-type="mau"
+                                    th:each="id : ${selectedMauIds}" th:attr="data-id=${id}">
+                                Màu: <span th:text="${mauNameMap[id]}"></span> <i class="bi bi-x"></i>
+                            </button>
+
+                            <button type="button" class="filter-badge border-0 js-remove-chip" data-type="size"
+                                    th:each="id : ${selectedSizeIds}" th:attr="data-id=${id}">
+                                Size: <span th:text="${sizeNameMap[id]}"></span> <i class="bi bi-x"></i>
+                            </button>
+
+                            <button type="button" class="filter-badge border-0 js-remove-chip" data-type="chatLieu"
+                                    th:each="id : ${selectedChatLieuIds}" th:attr="data-id=${id}">
+                                Chất liệu: <span th:text="${chatLieuNameMap[id]}"></span> <i class="bi bi-x"></i>
+                            </button>
+
+                            <button type="button" class="filter-badge border-0 js-remove-chip" data-type="gia"
+                                    th:if="${selectedGiaMin != null or selectedGiaMax != null}">
+                                Giá:
+                                <span th:text="${selectedGiaMin != null ? #numbers.formatDecimal(selectedGiaMin, 0, 'POINT', 0, 'POINT') + 'đ' : '0đ'}"></span>
+                                -
+                                <span th:text="${selectedGiaMax != null ? #numbers.formatDecimal(selectedGiaMax, 0, 'POINT', 0, 'POINT') + 'đ' : '∞'}"></span>
+                                <i class="bi bi-x"></i>
+                            </button>
+
+                            <a href="/san-pham" class="small text-danger fw-bold ms-2 text-decoration-none js-reset-all">
+                                Xóa tất cả
                             </a>
+                        </div>
+                    </div>
+                </div>
 
-                            <!-- Giá bán -->
-                            <div class="price-box" th:if="${sp.danhSachChiTiet != null and !sp.danhSachChiTiet.empty}">
-                                <span class="price-current" th:text="${#numbers.formatDecimal(sp.danhSachChiTiet.iterator().next().giaBan, 0, 'COMMA', 0, 'POINT') + 'đ'}">189.000đ</span>
-                                <span class="price-old" 
-                                      th:if="${sp.danhSachChiTiet.iterator().next().giaBanBanDau != null and sp.danhSachChiTiet.iterator().next().giaBanBanDau > sp.danhSachChiTiet.iterator().next().giaBan}" 
-                                      th:text="${#numbers.formatDecimal(sp.danhSachChiTiet.iterator().next().giaBanBanDau, 0, 'COMMA', 0, 'POINT') + 'đ'}">249.000đ</span>
-                            </div>
-                            <div class="price-box" th:unless="${sp.danhSachChiTiet != null and !sp.danhSachChiTiet.empty}">
-                                <span class="price-current">Liên hệ</span>
-                            </div>
+                <!-- Empty state -->
+                <div th:if="${danhSachSanPham == null or danhSachSanPham.empty}" class="text-center py-5 bg-white border rounded-3 my-4">
+                    <i class="bi bi-search text-muted" style="font-size: 54px;"></i>
+                    <h5 class="fw-bold mt-3">Không có sản phẩm phù hợp</h5>
+                    <p class="text-muted small">Vui lòng thử thay đổi từ khóa hoặc bỏ bớt các tiêu chí lọc.</p>
+                    <a href="/san-pham" class="btn btn-sm btn-dark px-4 py-2 mt-2 js-reset-all">
+                        <i class="bi bi-arrow-clockwise me-1"></i> Xóa bộ lọc
+                    </a>
+                </div>
 
-                            <!-- Thuộc tính nhỏ (Chất liệu, Cổ áo) -->
-                            <div class="mb-3">
-                                <span class="variant-pill" th:if="${sp.chatLieu != null}" th:text="${sp.chatLieu.tenChatLieu}">Cotton 100%</span>
-                                <span class="variant-pill" th:if="${sp.loaiSanPham != null}" th:text="${sp.loaiSanPham.tenLoaiSanPham}">Áo thun</span>
-                            </div>
-
-                            <!-- Nút Xem chi tiết -->
-                            <div class="mt-auto">
-                                <a th:href="@{'/san-pham/' + ${sp.id}}" class="btn-view-product">
-                                    <i class="bi bi-eye me-1"></i> Xem Chi Tiết
+                <!-- Product Grid (dùng ProductCardDto: giá thấp nhất khớp bộ lọc) -->
+                <div class="row g-4" th:unless="${danhSachSanPham == null or danhSachSanPham.empty}">
+                    <div class="col-6 col-lg-4" th:each="sp : ${danhSachSanPham}">
+                        <div class="product-card" th:onclick="|window.location.href='@{/san-pham/{id}(id=${sp.id})}'|" style="cursor: pointer;">
+                            <div class="product-thumb">
+                                <a th:href="@{'/san-pham/' + ${sp.id}}" class="d-block w-100 h-100">
+                                    <img th:src="${sp.anhDaiDien != null ? sp.anhDaiDien : 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600'}"
+                                         onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600';"
+                                         th:alt="${sp.tenSanPham}">
                                 </a>
+                                <span class="tag-discount" th:if="${sp.phanTramGiam != null and sp.phanTramGiam > 0}">
+                                    -<span th:text="${sp.phanTramGiam}">15</span>%
+                                </span>
+                            </div>
+
+                            <div class="product-info">
+                                <div class="tag-brand" th:text="${sp.tenNhaCungCap != null ? sp.tenNhaCungCap : 'LUÔN VUI TƯƠI'}">COOLMATE</div>
+                                <a th:href="@{'/san-pham/' + ${sp.id}}" class="product-title" th:text="${sp.tenSanPham}">Áo Polo</a>
+
+                                <div class="price-box" th:if="${sp.coBienThe and sp.giaBanThapNhat != null}">
+                                    <span class="price-current" th:text="${#numbers.formatDecimal(sp.giaBanThapNhat, 0, 'POINT', 0, 'POINT') + 'đ'}">189.000đ</span>
+                                    <span class="price-old"
+                                          th:if="${sp.giaGoc != null and sp.giaGoc.compareTo(sp.giaBanThapNhat) > 0}"
+                                          th:text="${#numbers.formatDecimal(sp.giaGoc, 0, 'POINT', 0, 'POINT') + 'đ'}">249.000đ</span>
+                                </div>
+                                <div class="price-box" th:unless="${sp.coBienThe and sp.giaBanThapNhat != null}">
+                                    <span class="price-current">Liên hệ</span>
+                                </div>
+
+                                <div class="mb-3">
+                                    <span class="variant-pill" th:if="${sp.tenChatLieu != null}" th:text="${sp.tenChatLieu}">Cotton 100%</span>
+                                    <span class="variant-pill" th:if="${sp.tenLoaiSanPham != null}" th:text="${sp.tenLoaiSanPham}">Áo thun</span>
+                                </div>
+
+                                <div class="mt-auto">
+                                    <a th:href="@{'/san-pham/' + ${sp.id}}" class="btn-view-product">
+                                        <i class="bi bi-eye me-1"></i> Xem Chi Tiết
+                                    </a>
+                                </div>
                             </div>
                         </div>
-
                     </div>
                 </div>
+
+                <!-- Phân trang (giữ nguyên bộ lọc qua AJAX) -->
+                <div th:if="${totalPages > 1}" class="d-flex justify-content-center mt-5">
+                    <nav aria-label="Page navigation">
+                        <ul class="pagination">
+                            <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                                <a class="page-link js-page-link" href="#" th:attr="data-page=${currentPage - 1}">
+                                    <i class="bi bi-chevron-left"></i>
+                                </a>
+                            </li>
+                            <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
+                                th:classappend="${i == currentPage} ? 'active'">
+                                <a class="page-link js-page-link" href="#" th:attr="data-page=${i}" th:text="${i + 1}">1</a>
+                            </li>
+                            <li class="page-item" th:classappend="${currentPage >= totalPages - 1} ? 'disabled'">
+                                <a class="page-link js-page-link" href="#" th:attr="data-page=${currentPage + 1}">
+                                    <i class="bi bi-chevron-right"></i>
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+
             </div>
-
-            <!-- Phân trang (Pagination) -->
-            <div th:if="${totalPages > 1}" class="d-flex justify-content-center mt-5">
-                <nav aria-label="Page navigation">
-                    <ul class="pagination">
-                        
-                        <!-- Nút trang trước -->
-                        <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
-                            <a class="page-link" th:href="@{/san-pham(page=${currentPage - 1}, keyword=${selectedKeyword}, loaiSanPhamId=${selectedLoaiId}, mauSacId=${selectedMauSacId}, kichThuocId=${selectedKichThuocId}, mucGia=${selectedMucGia}, sort=${selectedSort})}">
-                                <i class="bi bi-chevron-left"></i>
-                            </a>
-                        </li>
-
-                        <!-- Các trang số -->
-                        <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages - 1)}" 
-                            th:classappend="${i == currentPage} ? 'active'">
-                            <a class="page-link" th:href="@{/san-pham(page=${i}, keyword=${selectedKeyword}, loaiSanPhamId=${selectedLoaiId}, mauSacId=${selectedMauSacId}, kichThuocId=${selectedKichThuocId}, mucGia=${selectedMucGia}, sort=${selectedSort})}" 
-                               th:text="${i + 1}">1</a>
-                        </li>
-
-                        <!-- Nút trang sau -->
-                        <li class="page-item" th:classappend="${currentPage >= totalPages - 1} ? 'disabled'">
-                            <a class="page-link" th:href="@{/san-pham(page=${currentPage + 1}, keyword=${selectedKeyword}, loaiSanPhamId=${selectedLoaiId}, mauSacId=${selectedMauSacId}, kichThuocId=${selectedKichThuocId}, mucGia=${selectedMucGia}, sort=${selectedSort})}">
-                                <i class="bi bi-chevron-right"></i>
-                            </a>
-                        </li>
-
-                    </ul>
-                </nav>
-            </div>
-
         </div>
 
     </div>
@@ -948,5 +1036,205 @@
 
 <!-- Bootstrap JS Bundle -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Đo chiều cao thật của header sticky để sidebar bám đúng ngay dưới header
+    function syncHeaderHeightVar() {
+        const hdr = document.querySelector(".main-header");
+        if (hdr) {
+            document.documentElement.style.setProperty("--header-h", hdr.getBoundingClientRect().height + "px");
+        }
+    }
+    window.addEventListener("load", syncHeaderHeightVar);
+    window.addEventListener("resize", syncHeaderHeightVar);
+
+    function formatDotNumber(val) {
+        const digits = String(val || "").replace(/\D/g, "");
+        return digits ? digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".") : "";
+    }
+    function parseDotNumber(val) {
+        const digits = String(val || "").replace(/\D/g, "");
+        return digits ? parseInt(digits, 10) : null;
+    }
+
+    document.querySelectorAll(".js-money-input").forEach(inp => {
+        inp.addEventListener("input", function () {
+            this.value = formatDotNumber(this.value);
+            validatePriceInputs();
+        });
+        inp.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                applyAjaxFilter(0, true);
+            }
+        });
+    });
+
+    function validatePriceInputs() {
+        const minVal = parseDotNumber(document.getElementById("inputGiaMin").value);
+        const maxVal = parseDotNumber(document.getElementById("inputGiaMax").value);
+        const errEl = document.getElementById("priceRangeErrorMsg");
+        if (minVal !== null && maxVal !== null && minVal > maxVal) {
+            errEl.textContent = "Giá 'Từ' không được lớn hơn giá 'Đến'!";
+            errEl.classList.remove("d-none");
+            return false;
+        }
+        errEl.classList.add("d-none");
+        errEl.textContent = "";
+        return true;
+    }
+
+    function clearFilterGroup(groupName) {
+        document.querySelectorAll('#filterForm input[name="' + groupName + '"]').forEach(cb => cb.checked = false);
+        applyAjaxFilter(0, true);
+    }
+
+    function clearPriceGroup() {
+        document.getElementById("inputGiaMin").value = "";
+        document.getElementById("inputGiaMax").value = "";
+        validatePriceInputs();
+        applyAjaxFilter(0, true);
+    }
+
+    document.querySelectorAll(".price-preset-chip").forEach(btn => {
+        btn.addEventListener("click", function () {
+            document.getElementById("inputGiaMin").value = formatDotNumber(this.dataset.min);
+            document.getElementById("inputGiaMax").value = formatDotNumber(this.dataset.max);
+            if (validatePriceInputs()) {
+                applyAjaxFilter(0, true);
+            }
+        });
+    });
+
+    function buildFilterUrl(page) {
+        const params = new URLSearchParams();
+        const kw = (document.getElementById("hiddenKeywordInput").value || "").trim();
+        const sort = document.getElementById("sortSelect").value || "moi-nhat";
+        if (kw) params.set("keyword", kw);
+        if (sort && sort !== "moi-nhat") params.set("sort", sort);
+
+        ["loai", "mau", "size", "chatLieu"].forEach(name => {
+            document.querySelectorAll('#filterForm input[name="' + name + '"]:checked').forEach(cb => {
+                params.append(name, cb.value);
+            });
+        });
+
+        const minVal = parseDotNumber(document.getElementById("inputGiaMin").value);
+        const maxVal = parseDotNumber(document.getElementById("inputGiaMax").value);
+        if (minVal !== null) params.set("giaMin", String(minVal));
+        if (maxVal !== null) params.set("giaMax", String(maxVal));
+        if (page && page > 0) params.set("page", String(page));
+
+        const qs = params.toString();
+        return "/san-pham" + (qs ? "?" + qs : "");
+    }
+
+    let filterDebounceTimer = null;
+    async function applyAjaxFilter(page = 0, pushHistory = true) {
+        if (!validatePriceInputs()) return;
+        const url = buildFilterUrl(page);
+        try {
+            const res = await fetch(url, { headers: { "X-Requested-With": "fetch" } });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            const html = await res.text();
+            const container = document.getElementById("productResultsContainer");
+            const temp = document.createElement("div");
+            temp.innerHTML = html.trim();
+            const fresh = temp.querySelector("#productResultsContainer") || temp.firstElementChild;
+            if (fresh && container) {
+                container.replaceWith(fresh);
+                const badge = document.getElementById("mobileFilterBadge");
+                if (badge) badge.textContent = fresh.getAttribute("data-active-count") || "0";
+            }
+            if (pushHistory) {
+                history.pushState({ filterUrl: url }, "", url);
+            }
+        } catch (err) {
+            window.location.href = url;
+        }
+    }
+
+    document.querySelectorAll(".js-auto-filter").forEach(el => {
+        el.addEventListener("change", function () {
+            clearTimeout(filterDebounceTimer);
+            filterDebounceTimer = setTimeout(() => applyAjaxFilter(0, true), 300);
+        });
+    });
+
+    document.getElementById("filterForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        applyAjaxFilter(0, true);
+        closeFilterDrawer();
+    });
+
+    document.getElementById("inlineSearchForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        document.getElementById("hiddenKeywordInput").value = document.getElementById("inlineKeywordInput").value || "";
+        applyAjaxFilter(0, true);
+    });
+
+    document.getElementById("sortSelect").addEventListener("change", function () {
+        document.getElementById("hiddenSortInput").value = this.value;
+        applyAjaxFilter(0, true);
+    });
+
+    document.addEventListener("click", function (e) {
+        const pageLink = e.target.closest(".js-page-link");
+        if (pageLink) {
+            e.preventDefault();
+            const p = parseInt(pageLink.getAttribute("data-page") || "0", 10);
+            if (!isNaN(p) && p >= 0) applyAjaxFilter(p, true);
+            return;
+        }
+        const chip = e.target.closest(".js-remove-chip");
+        if (chip) {
+            const type = chip.getAttribute("data-type");
+            const id = chip.getAttribute("data-id");
+            if (type === "keyword") {
+                document.getElementById("hiddenKeywordInput").value = "";
+                document.getElementById("inlineKeywordInput").value = "";
+            } else if (type === "gia") {
+                document.getElementById("inputGiaMin").value = "";
+                document.getElementById("inputGiaMax").value = "";
+            } else if (id) {
+                const cb = document.querySelector('#filterForm input[name="' + type + '"][value="' + id + '"]');
+                if (cb) cb.checked = false;
+            }
+            applyAjaxFilter(0, true);
+            return;
+        }
+        const resetBtn = e.target.closest(".js-reset-all");
+        if (resetBtn) {
+            e.preventDefault();
+            document.querySelectorAll('#filterForm input[type="checkbox"]').forEach(cb => cb.checked = false);
+            document.getElementById("inputGiaMin").value = "";
+            document.getElementById("inputGiaMax").value = "";
+            document.getElementById("hiddenKeywordInput").value = "";
+            document.getElementById("inlineKeywordInput").value = "";
+            document.getElementById("sortSelect").value = "moi-nhat";
+            validatePriceInputs();
+            applyAjaxFilter(0, true);
+        }
+    });
+
+    window.addEventListener("popstate", function () {
+        window.location.reload();
+    });
+
+    // Mobile drawer (< 992px)
+    const drawerCol = document.getElementById("filterSidebarCol");
+    const drawerBackdrop = document.getElementById("filterDrawerBackdrop");
+    function closeFilterDrawer() {
+        if (drawerCol) drawerCol.classList.remove("open");
+        if (drawerBackdrop) drawerBackdrop.classList.remove("show");
+    }
+    const openBtn = document.getElementById("btnOpenFilterDrawer");
+    const closeBtn = document.getElementById("btnCloseFilterDrawer");
+    if (openBtn) openBtn.addEventListener("click", () => {
+        drawerCol.classList.add("open");
+        drawerBackdrop.classList.add("show");
+    });
+    if (closeBtn) closeBtn.addEventListener("click", closeFilterDrawer);
+    if (drawerBackdrop) drawerBackdrop.addEventListener("click", closeFilterDrawer);
+</script>
 </body>
 </html>

@@ -72,6 +72,17 @@ public class HoaDon {
     @Column(name = "can_hoan_tien")
     private Boolean canHoanTien;
 
+    @Builder.Default
+    @Column(name = "da_thanh_toan", nullable = false)
+    private Boolean daThanhToan = false;
+
+    @PrePersist
+    public void prePersist() {
+        if (this.daThanhToan == null) {
+            this.daThanhToan = false;
+        }
+    }
+
     @Column(name = "ngay_hoan_thanh")
     private LocalDateTime ngayHoanThanh;
 

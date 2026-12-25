@@ -27,6 +27,11 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, Integer> {
     @Query("SELECT h.trangThai, COUNT(h) FROM HoaDon h WHERE h.khachHang.id = :khId GROUP BY h.trangThai")
     List<Object[]> countByTrangThaiForKhachHang(@Param("khId") Integer khId);
 
+    @Query("SELECT h FROM HoaDon h LEFT JOIN FETCH h.khachHang LEFT JOIN FETCH h.giamGia WHERE h.id = :id")
+    java.util.Optional<HoaDon> findByIdWithCustomerAndVoucher(@Param("id") Integer id);
+
+    List<HoaDon> findByHinhThucMuaHangFalseAndTrangThaiAndNgayTaoBefore(String trangThai, LocalDateTime cutoff);
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE HoaDon h SET h.trangThai = :daHuy, h.lyDoHuy = :lyDo, h.ngayHuy = :ngayHuy, " +
            "h.nguoiHuy = :nguoiHuy, h.canHoanTien = :canHoanTien " +

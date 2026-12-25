@@ -24,15 +24,18 @@ public class OrderHistoryDto {
     private BigDecimal tienGiam;
     private BigDecimal tongTien;
     private Boolean phuongThucThanhToan;
+    private Boolean daThanhToan;
     private String lyDoHuy;
     private LocalDateTime ngayHuy;
     private String nguoiHuy;
     private Boolean canHoanTien;
     private LocalDateTime ngayHoanThanh;
     private boolean coTheHuy;
+    private boolean coTheThanhToanQr;
     private boolean coTheNhanHang;
     private boolean coTheDanhGia;
     private boolean coTheYeuCauTraHang;
+    private Integer phieuTraHangId;
     private String maYeuCauTraHang;
     private String trangThaiTraHang;
     private String lyDoTraHang;

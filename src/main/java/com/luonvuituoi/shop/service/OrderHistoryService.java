@@ -6,6 +6,7 @@ import com.luonvuituoi.shop.entity.Anh;
 import com.luonvuituoi.shop.entity.GiamGia;
 import com.luonvuituoi.shop.entity.HoaDon;
 import com.luonvuituoi.shop.entity.HoaDonChiTiet;
+import com.luonvuituoi.shop.entity.PhieuTraHang;
 import com.luonvuituoi.shop.entity.YeuCauTraHang;
 import com.luonvuituoi.shop.repository.*;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +14,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,6 +37,8 @@ public class OrderHistoryService {
     private final DanhGiaRepository danhGiaRepository;
     private final YeuCauTraHangRepository yeuCauTraHangRepository;
     private final YeuCauTraHangService yeuCauTraHangService;
+    private final PhieuTraHangRepository phieuTraHangRepository;
+    private final TraHangService traHangService;
 
     public String mapTabKeyToDbStatus(String tabKey) {
         if (tabKey == null || tabKey.isBlank() || "tat-ca".equalsIgnoreCase(tabKey.trim())) {
@@ -115,6 +119,12 @@ public class OrderHistoryService {
                 returnByOrderId.putIfAbsent(yc.getHoaDon().getId(), yc);
             }
         }
+        Map<Integer, PhieuTraHang> phieuByOrderId = new HashMap<>();
+        for (PhieuTraHang p : phieuTraHangRepository.findByHoaDonIdInOrderByNgayTaoDesc(orderIds)) {
+            if (p.getHoaDon() != null) {
+                phieuByOrderId.putIfAbsent(p.getHoaDon().getId(), p);
+            }
+        }
 
         Set<Integer> productIds = allItems.stream()
                 .map(ct -> ct.getSanPhamChiTiet() != null && ct.getSanPhamChiTiet().getSanPham() != null
@@ -171,11 +181,22 @@ public class OrderHistoryService {
             BigDecimal giam = truocGiam.add(ship).subtract(tong).max(BigDecimal.ZERO);
 
             boolean isOnline = !Boolean.TRUE.equals(hd.getHinhThucMuaHang());
-            boolean isPending = "Chờ xác nhận".equalsIgnoreCase(hd.getTrangThai());
+            boolean isWaitingPay = TrangThaiDonHang.CHO_THANH_TOAN.equalsIgnoreCase(hd.getTrangThai());
+            boolean isPending = "Chờ xác nhận".equalsIgnoreCase(hd.getTrangThai()) || isWaitingPay;
             boolean isShipping = "Đang giao hàng".equalsIgnoreCase(hd.getTrangThai());
             boolean isCompleted = "Đã hoàn thành".equalsIgnoreCase(hd.getTrangThai());
+            PhieuTraHang phieu = phieuByOrderId.get(hd.getId());
             YeuCauTraHang yc = returnByOrderId.get(hd.getId());
-            boolean canReturn = yeuCauTraHangService.isEligibleForReturn(hd, yc != null);
+            boolean canReturn = traHangService.hasRemainingReturnableItems(hd);
+
+            String maYc = phieu != null ? phieu.getMaPhieu() : (yc != null ? yc.getMaYeuCau() : null);
+            String ttYc = phieu != null ? phieu.getTrangThai() : (yc != null ? yc.getTrangThai() : null);
+            String ldYc = phieu != null ? phieu.getLyDoChinh() : (yc != null ? yc.getLyDo() : null);
+            String huongYc = phieu != null ? (Boolean.TRUE.equals(phieu.getHoanTienKhongTraHang()) ? "HOAN_TIEN_KHONG_TRA_HANG" : "HOAN_TIEN_VA_TRA_HANG") : (yc != null ? yc.getHuongXuLy() : null);
+            String ghiChuAdminYc = phieu != null ? phieu.getLyDoTuChoi() : (yc != null ? yc.getGhiChuAdmin() : null);
+            BigDecimal soTienHoanYc = phieu != null ? phieu.getTongTienHoanDuKien() : (yc != null ? yc.getSoTienHoan() : null);
+            LocalDateTime ngayTaoYc = phieu != null ? phieu.getNgayTao() : (yc != null ? yc.getNgayTao() : null);
+            LocalDateTime ngayXuLyYc = phieu != null ? phieu.getNgayCapNhat() : (yc != null ? yc.getNgayXuLy() : null);
 
             dtoList.add(OrderHistoryDto.builder()
                     .id(hd.getId())
@@ -188,23 +209,26 @@ public class OrderHistoryService {
                     .tienGiam(giam)
                     .tongTien(tong)
                     .phuongThucThanhToan(hd.getPhuongThucThanhToan())
+                    .daThanhToan(hd.getDaThanhToan())
                     .lyDoHuy(hd.getLyDoHuy())
                     .ngayHuy(hd.getNgayHuy())
                     .nguoiHuy(hd.getNguoiHuy())
                     .canHoanTien(hd.getCanHoanTien())
                     .ngayHoanThanh(hd.getNgayHoanThanh())
                     .coTheHuy(isOnline && isPending)
+                    .coTheThanhToanQr(isOnline && isWaitingPay)
                     .coTheNhanHang(isOnline && isShipping)
                     .coTheDanhGia(isOnline && isCompleted && Boolean.TRUE.equals(orderHasUnreviewedMap.get(hd.getId())))
                     .coTheYeuCauTraHang(canReturn)
-                    .maYeuCauTraHang(yc != null ? yc.getMaYeuCau() : null)
-                    .trangThaiTraHang(yc != null ? yc.getTrangThai() : null)
-                    .lyDoTraHang(yc != null ? yc.getLyDo() : null)
-                    .huongXuLyTraHang(yc != null ? yc.getHuongXuLy() : null)
-                    .ghiChuAdminTraHang(yc != null ? yc.getGhiChuAdmin() : null)
-                    .soTienHoanTraHang(yc != null ? yc.getSoTienHoan() : null)
-                    .ngayTaoTraHang(yc != null ? yc.getNgayTao() : null)
-                    .ngayXuLyTraHang(yc != null ? yc.getNgayXuLy() : null)
+                    .phieuTraHangId(phieu != null ? phieu.getId() : null)
+                    .maYeuCauTraHang(maYc)
+                    .trangThaiTraHang(ttYc)
+                    .lyDoTraHang(ldYc)
+                    .huongXuLyTraHang(huongYc)
+                    .ghiChuAdminTraHang(ghiChuAdminYc)
+                    .soTienHoanTraHang(soTienHoanYc)
+                    .ngayTaoTraHang(ngayTaoYc)
+                    .ngayXuLyTraHang(ngayXuLyYc)
                     .items(itemsByOrderId.getOrDefault(hd.getId(), List.of()))
                     .build());
         }
@@ -233,28 +257,22 @@ public class OrderHistoryService {
             throw new SecurityException("Bạn không có quyền hủy đơn hàng của người khác!");
         }
 
-        if (!"Chờ xác nhận".equalsIgnoreCase(hd.getTrangThai())) {
-            throw new IllegalStateException("Chỉ có thể hủy đơn hàng đang ở trạng thái 'Chờ xác nhận'!");
+        String curStatus = hd.getTrangThai();
+        if (!"Chờ xác nhận".equalsIgnoreCase(curStatus) && !TrangThaiDonHang.CHO_THANH_TOAN.equalsIgnoreCase(curStatus)) {
+            throw new IllegalStateException("Chỉ có thể hủy đơn hàng đang ở trạng thái 'Chờ thanh toán' hoặc 'Chờ xác nhận'!");
         }
 
-        boolean needsRefund = Boolean.TRUE.equals(hd.getPhuongThucThanhToan()); // true = BANKING
+        boolean needsRefund = Boolean.TRUE.equals(hd.getPhuongThucThanhToan()) && Boolean.TRUE.equals(hd.getDaThanhToan()); // Chỉ hoàn tiền khi chuyển khoản và ĐÃ thanh toán
         int updated = hoaDonRepository.cancelOrderIfPending(
-                orderId, khachHangId, "Đã hủy", "Chờ xác nhận", cleanReason, LocalDateTime.now(), nguoiHuyName, needsRefund
+                orderId, khachHangId, "Đã hủy", curStatus, cleanReason, LocalDateTime.now(), nguoiHuyName, needsRefund
         );
 
         if (updated == 0) {
             throw new IllegalStateException("Đơn hàng đã thay đổi trạng thái hoặc đã được hủy trước đó!");
         }
 
-        // Hoàn lại tồn kho từng biến thể
-        List<HoaDonChiTiet> items = hoaDonChiTietRepository.findByHoaDonId(orderId);
-        for (HoaDonChiTiet item : items) {
-            if (item.getSanPhamChiTiet() != null && item.getSoLuong() != null && item.getSoLuong() > 0) {
-                Integer spctId = item.getSanPhamChiTiet().getId();
-                sanPhamChiTietRepository.hoanTonKhoAtomic(spctId, item.getSoLuong());
-                sanPhamChiTietRepository.capNhatConHang(spctId);
-            }
-        }
+        // QUY TẮC NGHIỆP VỤ: Hủy đơn KHÔNG cộng lại tồn kho (hàng của đơn đã hủy coi như bỏ).
+        // Quy tắc này KHÔNG ảnh hưởng tùy chọn 'Nhập lại kho' ở luồng Trả hàng.
 
         // Hoàn lại lượt dùng voucher (nếu đơn có áp dụng voucher)
         if (hd.getGiamGia() != null) {
@@ -266,5 +284,84 @@ public class OrderHistoryService {
         }
 
         return hoaDonRepository.findById(orderId).orElse(hd);
+    }
+
+    /**
+     * Hàm hủy đơn dùng chung cho Admin và hệ thống.
+     * QUY TẮC NGHIỆP VỤ: Hủy đơn KHÔNG cộng lại tồn kho (hàng của đơn đã hủy coi như bỏ).
+     * Quy tắc này KHÔNG ảnh hưởng tùy chọn 'Nhập lại kho' ở luồng Trả hàng.
+     */
+    @Transactional
+    public HoaDon huyDonKhongHoanKho(Integer orderId, String lyDo, String nguoiHuy) {
+        HoaDon hd = hoaDonRepository.findById(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng!"));
+
+        if (Boolean.TRUE.equals(hd.getHinhThucMuaHang())) {
+            throw new IllegalStateException("Đơn tại quầy (POS) không hỗ trợ hủy tại màn hình đơn hàng online!");
+        }
+
+        String tt = hd.getTrangThai();
+        if (!"Chờ xác nhận".equalsIgnoreCase(tt) && !"Đã xác nhận".equalsIgnoreCase(tt)) {
+            throw new IllegalStateException("Chỉ được hủy đơn online khi ở trạng thái 'Chờ xác nhận' hoặc 'Đã xác nhận'!");
+        }
+
+        String cleanReason = (lyDo != null && !lyDo.isBlank()) ? lyDo.trim() : "Quản trị viên hủy đơn";
+        hd.setTrangThai("Đã hủy");
+        hd.setLyDoHuy(cleanReason);
+        hd.setNgayHuy(LocalDateTime.now());
+        hd.setNguoiHuy(nguoiHuy != null && !nguoiHuy.isBlank() ? nguoiHuy : "ADMIN");
+        hd.setCanHoanTien(Boolean.TRUE.equals(hd.getPhuongThucThanhToan()) && Boolean.TRUE.equals(hd.getDaThanhToan()));
+
+        // Hoàn lại lượt dùng voucher nếu có (KHÔNG hoàn tồn kho)
+        if (hd.getGiamGia() != null) {
+            GiamGia gg = giamGiaRepository.findById(hd.getGiamGia().getId()).orElse(null);
+            if (gg != null && gg.getSoLuong() != null) {
+                gg.setSoLuong(gg.getSoLuong() + 1);
+                giamGiaRepository.save(gg);
+            }
+        }
+
+        return hoaDonRepository.save(hd);
+    }
+
+    /**
+     * Tự động hủy 1 đơn online quá hạn 10 phút chưa xác nhận chuyển khoản.
+     */
+    @Transactional
+    public boolean huyDonHetHanChuyenKhoan(Integer orderId) {
+        HoaDon hd = hoaDonRepository.findById(orderId).orElse(null);
+        if (hd == null || Boolean.TRUE.equals(hd.getHinhThucMuaHang())
+                || !TrangThaiDonHang.CHO_THANH_TOAN.equalsIgnoreCase(hd.getTrangThai())) {
+            return false;
+        }
+        hd.setTrangThai("Đã hủy");
+        hd.setLyDoHuy("Quá thời gian 10 phút chưa xác nhận chuyển khoản");
+        hd.setNgayHuy(LocalDateTime.now());
+        hd.setNguoiHuy("SYSTEM");
+        hd.setCanHoanTien(false);
+        if (hd.getGiamGia() != null) {
+            GiamGia gg = giamGiaRepository.findById(hd.getGiamGia().getId()).orElse(null);
+            if (gg != null && gg.getSoLuong() != null) {
+                gg.setSoLuong(gg.getSoLuong() + 1);
+                giamGiaRepository.save(gg);
+            }
+        }
+        hoaDonRepository.save(hd);
+        return true;
+    }
+
+    /**
+     * Job chạy nền mỗi 30 giây: tự động hủy các đơn online "Chờ thanh toán" quá 10 phút.
+     */
+    @Scheduled(fixedDelay = 30000)
+    @Transactional
+    public void tuDongHuyDonChoThanhToanQuaHan() {
+        LocalDateTime cutoff = LocalDateTime.now().minusMinutes(10);
+        List<HoaDon> expired = hoaDonRepository.findByHinhThucMuaHangFalseAndTrangThaiAndNgayTaoBefore(
+                TrangThaiDonHang.CHO_THANH_TOAN, cutoff
+        );
+        for (HoaDon hd : expired) {
+            huyDonHetHanChuyenKhoan(hd.getId());
+        }
     }
 }

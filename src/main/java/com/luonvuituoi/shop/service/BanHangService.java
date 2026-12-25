@@ -40,6 +40,7 @@ public class BanHangService {
         hd.setPhiGiaoHang(BigDecimal.ZERO);
         hd.setHinhThucMuaHang(true);
         hd.setPhuongThucThanhToan(false);
+        hd.setDaThanhToan(false);
         hd.setTrangThai(CHO_THANH_TOAN);
         if (nhanVienId != null) {
             NhanVien nv = nhanVienRepository.findById(nhanVienId).orElseThrow(() -> new IllegalArgumentException("Không tìm thấy nhân viên."));
@@ -176,6 +177,7 @@ public class BanHangService {
 
         BigDecimal tienThua = tienKhachDua.subtract(hd.getTongTien());
         hd.setPhuongThucThanhToan(false);
+        hd.setDaThanhToan(true);
         hd.setTrangThai(DA_HOAN_THANH);
         hd.setGhiChu(ghiChuThanhToan(hd.getGhiChu(), "Tiền mặt; khách đưa " + tienKhachDua.toPlainString() + "; tiền thừa " + tienThua.toPlainString()));
         truLuotVoucherNeuCo(hd);
@@ -194,6 +196,7 @@ public class BanHangService {
         truTonKhoCacSanPham(hd);
 
         hd.setPhuongThucThanhToan(true);
+        hd.setDaThanhToan(true);
         hd.setTrangThai(DA_HOAN_THANH);
         hd.setGhiChu(ghiChuThanhToan(hd.getGhiChu(), "Chuyển khoản QR - nhân viên đã xác nhận nhận tiền"));
         truLuotVoucherNeuCo(hd);

@@ -2,6 +2,25 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="vi">
 
 <head th:replace="~{admin/layout :: admin_head('Chi tiết hóa đơn - Luôn Vui Tươi Shop')}"></head>
+<th:block th:replace="~{admin/hoa-don/bien-lai-fragment :: receiptStyles}"></th:block>
+<style>
+    .receipt-preview-frame {
+        background: #f1f5f9;
+        border: 1px dashed #cbd5e1;
+        border-radius: 10px;
+        padding: 18px 10px;
+        display: flex;
+        justify-content: center;
+    }
+    .receipt-preview-frame .receipt-paper {
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.10);
+        border: 1px solid #e2e8f0;
+    }
+    .price-nowrap {
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+</style>
 
 <body>
 <div class="container-fluid">
@@ -15,7 +34,7 @@
             <div class="no-print" th:replace="~{admin/layout :: admin_topbar('Chi Tiết Hóa Đơn')}"></div>
 
             <!-- TIÊU ĐỀ & NÚT THAO TÁC -->
-            <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
                 <div>
                     <h3 class="fw-bold mb-1">🧾 Chi Tiết Hóa Đơn</h3>
                     <div class="text-secondary small">
@@ -27,148 +46,140 @@
                     <a th:href="@{/admin/hoa-don}" class="btn btn-outline-secondary fw-semibold">
                         <i class="bi bi-arrow-left me-1"></i> Quay lại
                     </a>
-
-                    <button class="btn btn-danger fw-bold shadow-sm" onclick="window.print()">
+                    <a th:href="@{'/admin/hoa-don/' + ${hoaDon.id} + '/in'}" target="_blank"
+                       class="btn btn-danger fw-bold shadow-sm">
                         <i class="bi bi-printer me-1"></i> In Hóa Đơn
-                    </button>
+                    </a>
                 </div>
             </div>
 
-            <!-- HÓA ĐƠN CARD (HỖ TRỢ IN ẤN) -->
-            <div class="card card-custom p-4 p-md-5" id="receipt">
-
-                <!-- THÔNG TIN CỬA HÀNG -->
-                <div class="text-center mb-4 pb-3 border-bottom">
-                    <h3 class="fw-extrabold text-dark mb-1">LUÔN VUI TƯƠI SHOP</h3>
-                    <p class="text-secondary small mb-1">Thời trang nam chuẩn form & phong cách tối giản</p>
-                    <div class="badge bg-dark px-3 py-2 fs-6 mt-1">HÓA ĐƠN BÁN HÀNG</div>
-                </div>
-
-                <!-- THÔNG TIN HÓA ĐƠN & KHÁCH HÀNG -->
-                <div class="row g-3 mb-4">
-                    <div class="col-md-6">
-                        <div class="mb-2">
-                            <span class="text-secondary small fw-semibold">Mã hóa đơn:</span>
-                            <strong class="text-danger font-monospace" th:text="${hoaDon.maHoaDon}">POS001</strong>
+            <!-- BỐ CỤC 2 CỘT: TRÁI BIÊN LAI XEM TRƯỚC, PHẢI THÔNG TIN TÓM TẮT -->
+            <div class="row g-4">
+                <!-- CỘT TRÁI: BIÊN LAI XEM TRƯỚC (ĐÚNG GIAO DIỆN SẼ IN) -->
+                <div class="col-lg-5">
+                    <div class="card card-custom p-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold small text-uppercase text-secondary">Xem trước biên lai (80mm)</span>
+                            <a th:href="@{'/admin/hoa-don/' + ${hoaDon.id} + '/in'}" target="_blank" class="btn btn-sm btn-outline-danger fw-semibold">
+                                <i class="bi bi-printer me-1"></i> Mở trang in
+                            </a>
                         </div>
-                        <div class="mb-2">
-                            <span class="text-secondary small fw-semibold">Hình thức mua:</span>
-                            <span class="badge bg-light text-dark border fw-semibold"
-                                  th:text="${hoaDon.hinhThucMuaHang} ? 'Tại Quầy (POS)' : 'Mua Online (Giao hàng)'"></span>
-                        </div>
-                        <div class="mb-2">
-                            <span class="text-secondary small fw-semibold">Khách hàng:</span>
-                            <strong class="text-dark" th:text="${hoaDon.khachHang != null ? hoaDon.khachHang.hoTen : 'Khách vãng lai'}">Khách lẻ</strong>
-                        </div>
-                        <div class="mb-2" th:if="${hoaDon.khachHang != null and hoaDon.khachHang.soDienThoai != null}">
-                            <span class="text-secondary small fw-semibold">Số điện thoại:</span>
-                            <span class="text-dark" th:text="${hoaDon.khachHang.soDienThoai}">0989xxxxxx</span>
-                        </div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <div class="mb-2">
-                            <span class="text-secondary small fw-semibold">Ngày tạo:</span>
-                            <span class="fw-semibold text-dark" th:if="${hoaDon.ngayTao != null}" th:text="${#temporals.format(hoaDon.ngayTao, 'dd/MM/yyyy HH:mm:ss')}">01/11/2026</span>
-                            <span th:if="${hoaDon.ngayTao == null}">-</span>
-                        </div>
-                        <div class="mb-2">
-                            <span class="text-secondary small fw-semibold">Nhân viên phục vụ:</span>
-                            <span class="fw-semibold text-dark" th:text="${hoaDon.nhanVien != null ? hoaDon.nhanVien.hoVaTen : 'Hệ thống'}">-</span>
-                        </div>
-                        <div class="mb-2">
-                            <span class="text-secondary small fw-semibold">Phương thức:</span>
-                            <span class="badge bg-light text-dark border" th:text="${hoaDon.phuongThucThanhToan} ? 'Chuyển khoản QR' : 'Tiền mặt'">Tiền mặt</span>
-                        </div>
-                        <div class="mb-2">
-                            <span class="text-secondary small fw-semibold">Trạng thái:</span>
-                            <span class="badge bg-success-subtle text-success border border-success-subtle fw-bold" th:text="${hoaDon.trangThai}">Đã hoàn thành</span>
-                        </div>
-                    </div>
-
-                    <!-- Địa chỉ giao hàng nếu có -->
-                    <div class="col-12" th:if="${hoaDon.diaChiGiaoHang != null and !hoaDon.diaChiGiaoHang.empty}">
-                        <div class="p-3 bg-light rounded border">
-                            <span class="text-secondary small fw-semibold d-block mb-1"><i class="bi bi-geo-alt-fill text-danger me-1"></i>Địa chỉ nhận hàng:</span>
-                            <strong class="text-dark" th:text="${hoaDon.diaChiGiaoHang}">Hà Nội</strong>
-                            <div th:if="${hoaDon.ghiChu != null and !hoaDon.ghiChu.empty}" class="text-muted small mt-1">
-                                <em>Ghi chú: <span th:text="${hoaDon.ghiChu}"></span></em>
-                            </div>
+                        <div class="receipt-preview-frame">
+                            <th:block th:replace="~{admin/hoa-don/bien-lai-fragment :: receiptBody}"></th:block>
                         </div>
                     </div>
                 </div>
 
-                <!-- BẢNG SẢN PHẨM TRONG HÓA ĐƠN -->
-                <h5 class="fw-bold mb-3"><i class="bi bi-basket3-fill me-2 text-danger"></i>Danh Sách Sản Phẩm</h5>
-                <div class="table-responsive border rounded mb-4">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light small text-uppercase fw-bold text-secondary">
-                            <tr>
-                                <th style="width: 50px;">STT</th>
-                                <th>Mã SKU</th>
-                                <th>Tên Sản Phẩm</th>
-                                <th>Màu Sắc</th>
-                                <th>Kích Cỡ</th>
-                                <th class="text-center">Số Lượng</th>
-                                <th class="text-end">Đơn Giá</th>
-                                <th class="text-end">Thành Tiền</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr th:each="ct, iter : ${chiTietHoaDon}">
-                                <td class="text-muted small text-center" th:text="${iter.count}">1</td>
-                                <td class="font-monospace small" th:text="${ct.sanPhamChiTiet != null ? ct.sanPhamChiTiet.maSanPhamChiTiet : '-'}">SKU01</td>
-                                <td>
-                                    <strong class="text-dark" th:text="${ct.sanPhamChiTiet != null and ct.sanPhamChiTiet.sanPham != null ? ct.sanPhamChiTiet.sanPham.tenSanPham : '-'}">Áo Thun</strong>
-                                </td>
-                                <td>
-                                    <span class="badge bg-light text-dark border" th:text="${ct.sanPhamChiTiet != null and ct.sanPhamChiTiet.mauSac != null ? ct.sanPhamChiTiet.mauSac.tenMauSac : '-'}">Đen</span>
-                                </td>
-                                <td>
-                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle fw-bold" th:text="${ct.sanPhamChiTiet != null and ct.sanPhamChiTiet.kichThuoc != null ? ct.sanPhamChiTiet.kichThuoc.tenKichThuoc : '-'}">L</span>
-                                </td>
-                                <td class="text-center fw-bold fs-6" th:text="${ct.soLuong}">1</td>
-                                <td class="text-end" th:text="${#numbers.formatDecimal(ct.donGia, 0, 'COMMA', 0, 'POINT')} + ' đ'">199.000 đ</td>
-                                <td class="text-end fw-bold text-danger" th:text="${#numbers.formatDecimal(ct.thanhTien, 0, 'COMMA', 0, 'POINT')} + ' đ'">199.000 đ</td>
-                            </tr>
-                            <tr th:if="${#lists.isEmpty(chiTietHoaDon)}">
-                                <td colspan="8" class="text-center text-muted py-4">Hóa đơn này chưa có dòng sản phẩm nào.</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+                <!-- CỘT PHẢI: THÔNG TIN TÓM TẮT & DANH SÁCH SẢN PHẨM -->
+                <div class="col-lg-7 vstack gap-3">
+                    <div class="card card-custom p-4">
+                        <h5 class="fw-bold mb-3">Thông Tin Tóm Tắt</h5>
+                        <div class="row g-2 small">
+                            <div class="col-sm-6">
+                                <span class="text-secondary">Hình thức:</span>
+                                <span class="badge bg-light text-dark border fw-semibold"
+                                      th:text="${hoaDon.hinhThucMuaHang} ? 'Tại Quầy (POS)' : 'Mua Online'"></span>
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-secondary">Trạng thái:</span>
+                                <span class="badge bg-light text-dark border fw-bold" th:text="${hoaDon.trangThai}"></span>
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-secondary">Khách hàng:</span>
+                                <strong th:text="${hoaDon.khachHang != null ? hoaDon.khachHang.hoTen : 'Khách vãng lai'}"></strong>
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-secondary">SĐT:</span>
+                                <span th:text="${hoaDon.khachHang != null ? hoaDon.khachHang.soDienThoai : '-'}"></span>
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-secondary">Ngày tạo:</span>
+                                <span th:text="${hoaDon.ngayTao != null ? #temporals.format(hoaDon.ngayTao, 'dd/MM/yyyy HH:mm:ss') : '-'}"></span>
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-secondary">Thu ngân:</span>
+                                <span th:text="${hoaDon.nhanVien != null ? hoaDon.nhanVien.hoVaTen : 'Hệ thống'}"></span>
+                            </div>
+                            <div class="col-12">
+                                <span class="text-secondary">Thanh toán:</span>
+                                <span class="badge bg-light text-dark border" th:text="${hoaDon.phuongThucThanhToan} ? 'Chuyển khoản QR' : 'Tiền mặt / COD'"></span>
+                                <span th:if="${hoaDon.phuongThucThanhToan == true}" class="ms-1">
+                                    <span th:if="${hoaDon.daThanhToan == true}" class="badge bg-success-subtle text-success border">Đã nhận CK</span>
+                                    <span th:unless="${hoaDon.daThanhToan == true}" class="badge bg-light text-secondary border">Chưa nhận CK</span>
+                                </span>
+                                <form th:if="${hoaDon.phuongThucThanhToan == true and hoaDon.daThanhToan != true and hoaDon.trangThai != 'Đã hủy'}"
+                                      th:action="@{/admin/don-hang/xac-nhan-thanh-toan}" method="post" class="d-inline ms-1"
+                                      onsubmit="return confirm('Xác nhận khách đã chuyển khoản thanh toán cho đơn hàng này?')">
+                                    <input type="hidden" name="id" th:value="${hoaDon.id}">
+                                    <input type="hidden" name="redirectUrl" th:value="'/admin/hoa-don/' + ${hoaDon.id}">
+                                    <button type="submit" class="btn btn-outline-success btn-sm py-0 px-2 fw-semibold">
+                                        <i class="bi bi-cash-coin"></i> Xác nhận đã CK
+                                    </button>
+                                </form>
+                            </div>
+                            <div class="col-12" th:if="${normalizedAddress != null and !normalizedAddress.isEmpty()}">
+                                <div class="p-2 bg-light rounded border mt-1">
+                                    <span class="text-secondary d-block">Địa chỉ nhận hàng:</span>
+                                    <strong th:text="${normalizedAddress}"></strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
-                <!-- TỔNG KẾT TIỀN HÓA ĐƠN -->
-                <div class="row justify-content-end">
-                    <div class="col-md-5">
-                        <div class="bg-light p-3 rounded border">
-                            <div class="d-flex justify-content-between mb-2">
-                                <span class="text-secondary small">Tổng tiền hàng:</span>
-                                <strong class="text-dark" th:text="${#numbers.formatDecimal(hoaDon.tienTruocGiam != null ? hoaDon.tienTruocGiam : hoaDon.tongTien, 0, 'COMMA', 0, 'POINT')} + ' đ'">199.000 đ</strong>
+                    <div class="card card-custom p-4">
+                        <h5 class="fw-bold mb-3">Danh Sách Sản Phẩm</h5>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light small text-uppercase text-secondary">
+                                <tr>
+                                    <th>Sản phẩm</th>
+                                    <th class="text-center">SL</th>
+                                    <th class="text-end">Đơn giá</th>
+                                    <th class="text-end">Thành tiền</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="ct : ${chiTietHoaDon}">
+                                    <td>
+                                        <div class="fw-bold text-dark"
+                                             th:text="${ct.sanPhamChiTiet != null and ct.sanPhamChiTiet.sanPham != null ? ct.sanPhamChiTiet.sanPham.tenSanPham : '-'}">Áo</div>
+                                        <div class="small text-muted">
+                                            <span th:text="${ct.sanPhamChiTiet != null and ct.sanPhamChiTiet.mauSac != null ? ct.sanPhamChiTiet.mauSac.tenMauSac : '-'}">Đen</span>
+                                            /
+                                            <span th:text="${ct.sanPhamChiTiet != null and ct.sanPhamChiTiet.kichThuoc != null ? ct.sanPhamChiTiet.kichThuoc.tenKichThuoc : '-'}">L</span>
+                                        </div>
+                                    </td>
+                                    <td class="text-center fw-bold" th:text="${ct.soLuong}">1</td>
+                                    <td class="text-end price-nowrap" th:text="${#numbers.formatDecimal(ct.donGia, 0, 'POINT', 0, 'POINT')} + 'đ'">199.000đ</td>
+                                    <td class="text-end fw-bold text-danger price-nowrap" th:text="${#numbers.formatDecimal(ct.thanhTien, 0, 'POINT', 0, 'POINT')} + 'đ'">199.000đ</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="bg-light p-3 rounded border mt-3">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span class="text-secondary">Tổng tiền hàng:</span>
+                                <strong class="price-nowrap" th:text="${#numbers.formatDecimal(hoaDon.tienTruocGiam != null ? hoaDon.tienTruocGiam : hoaDon.tongTien, 0, 'POINT', 0, 'POINT')} + 'đ'"></strong>
                             </div>
-                            <div class="d-flex justify-content-between mb-2" th:if="${hoaDon.phiGiaoHang != null and hoaDon.phiGiaoHang.compareTo(T(java.math.BigDecimal).ZERO) > 0}">
-                                <span class="text-secondary small">Phí giao hàng:</span>
-                                <strong class="text-dark" th:text="${#numbers.formatDecimal(hoaDon.phiGiaoHang, 0, 'COMMA', 0, 'POINT')} + ' đ'">30.000 đ</strong>
+                            <div class="d-flex justify-content-between small mb-1" th:if="${hoaDon.giamGia != null}">
+                                <span class="text-secondary">Voucher (<span th:text="${hoaDon.giamGia.maGiamGia}"></span>):</span>
+                                <strong class="text-danger price-nowrap" th:text="'-' + ${#numbers.formatDecimal(hoaDon.tienGiam, 0, 'POINT', 0, 'POINT')} + 'đ'"></strong>
                             </div>
-                            <div class="d-flex justify-content-between mb-2" th:if="${hoaDon.giamGia != null}">
-                                <span class="text-secondary small">Voucher (<span th:text="${hoaDon.giamGia.maGiamGia}"></span>):</span>
-                                <strong class="text-danger" th:text="'-' + ${#numbers.formatDecimal(hoaDon.tienGiam, 0, 'COMMA', 0, 'POINT')} + ' đ'">-20.000 đ</strong>
+                            <div class="d-flex justify-content-between small mb-1" th:if="${hoaDon.phiGiaoHang != null and hoaDon.phiGiaoHang.compareTo(T(java.math.BigDecimal).ZERO) > 0}">
+                                <span class="text-secondary">Phí giao hàng:</span>
+                                <strong class="price-nowrap" th:text="${#numbers.formatDecimal(hoaDon.phiGiaoHang, 0, 'POINT', 0, 'POINT')} + 'đ'"></strong>
                             </div>
                             <hr class="my-2">
                             <div class="d-flex justify-content-between align-items-center">
                                 <span class="fw-bold text-uppercase">Tổng thanh toán:</span>
-                                <span class="fw-extrabold text-danger fs-4" th:text="${#numbers.formatDecimal(hoaDon.tongTien, 0, 'COMMA', 0, 'POINT')} + ' đ'">199.000 đ</span>
+                                <span class="fw-extrabold text-danger fs-5 price-nowrap" th:text="${#numbers.formatDecimal(hoaDon.tongTien, 0, 'POINT', 0, 'POINT')} + 'đ'"></span>
                             </div>
                         </div>
                     </div>
                 </div>
-
-                <div class="text-center text-muted small mt-5 pt-3 border-top">
-                    <p class="mb-0">Cảm ơn quý khách đã mua sắm tại <strong>Luôn Vui Tươi Shop</strong>!</p>
-                    <p class="mb-0">Hỗ trợ đổi trả trong vòng 15 ngày kể từ ngày mua hàng.</p>
-                </div>
-
             </div>
+
         </main>
     </div>
 </div>

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tạo Yêu Cầu Trả Hàng / Hoàn Tiền - Luôn Vui Tươi Shop</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background: #f8fafc; color: #0f172a; }
+        .card-shop { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 2px 10px rgba(15,23,42,.04); }
+        .reason-card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 11px 14px; cursor: pointer; transition: .15s; }
+        .reason-card:has(input:checked) { border-color: #dc2626; background: #fef2f2; }
+        .item-row { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; transition: .15s; }
+        .item-row:has(.item-check:checked) { border-color: #dc2626; background: #fffafb; }
+    </style>
+</head>
+<body>
+<div class="container py-4" style="max-width: 900px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold mb-1"><i class="bi bi-arrow-return-left text-danger me-2"></i>Yêu Cầu Trả Hàng / Hoàn Tiền</h4>
+            <p class="text-muted small mb-0">
+                Đơn hàng: <strong class="text-danger" th:text="'#' + ${hoaDon.maHoaDon}">#ONL</strong>
+                • Tổng đơn: <strong th:text="${#numbers.formatDecimal(hoaDon.tongTien, 0, 'COMMA', 0, 'POINT')} + 'đ'"></strong>
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:href="@{/tra-hang/cua-toi}" class="btn btn-outline-dark btn-sm rounded-pill px-3">
+                <i class="bi bi-list-check me-1"></i> Phiếu trả hàng của tôi
+            </a>
+            <a th:href="@{/don-hang-cua-toi}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Quay lại đơn hàng
+            </a>
+        </div>
+    </div>
+
+    <div th:if="${thongBaoLoi}" class="alert alert-danger" th:text="${thongBaoLoi}"></div>
+    <div id="clientErrBox" class="alert alert-danger d-none"></div>
+
+    <form th:action="@{/tra-hang/gui}" method="post" enctype="multipart/form-data" id="formTaoTraHang" class="card-shop p-4">
+        <input type="hidden" name="orderId" th:value="${hoaDon.id}">
+
+        <!-- 0. Loại yêu cầu: Trả hàng hoàn tiền hoặc Đổi size / Đổi màu -->
+        <div class="mb-4">
+            <label class="form-label fw-bold">0. Bạn muốn thực hiện? <span class="text-danger">*</span></label>
+            <div class="row g-2">
+                <div class="col-md-6">
+                    <label class="reason-card d-flex align-items-center gap-2 w-100">
+                        <input type="radio" name="loaiYeuCau" value="TRA_HANG_HOAN_TIEN" class="form-check-input mt-0 js-req-type" checked>
+                        <span class="fw-semibold small">Trả hàng &amp; Hoàn tiền</span>
+                    </label>
+                </div>
+                <div class="col-md-6">
+                    <label class="reason-card d-flex align-items-center gap-2 w-100">
+                        <input type="radio" name="loaiYeuCau" value="DOI_HANG" class="form-check-input mt-0 js-req-type">
+                        <span class="fw-semibold small">Đổi hàng (Đổi size / Đổi màu → Tạo đơn mới)</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- 1. Chọn sản phẩm muốn trả / đổi -->
+        <div class="mb-4">
+            <label class="form-label fw-bold">1. Chọn sản phẩm muốn trả &amp; số lượng <span class="text-danger">*</span></label>
+            <div class="vstack gap-2">
+                <div class="item-row d-flex flex-wrap justify-content-between align-items-center gap-3"
+                     th:each="row : ${returnableItems}"
+                     th:with="ct=${row.hoaDonChiTiet}, spct=${ct.sanPhamChiTiet}, sp=${spct != null ? spct.sanPham : null}">
+                    <div class="d-flex align-items-center gap-3">
+                        <input class="form-check-input item-check" type="checkbox" name="selectedItemIds"
+                               th:value="${ct.id}" th:disabled="${row.conLai <= 0}" checked>
+                        <div>
+                            <div class="fw-bold text-dark" th:text="${sp != null ? sp.tenSanPham : 'Sản phẩm'}">Tên áo</div>
+                            <div class="small text-muted">
+                                Phân loại: <span th:text="${spct != null && spct.mauSac != null ? spct.mauSac.tenMauSac : '-'}">Đen</span>
+                                / <span th:text="${spct != null && spct.kichThuoc != null ? spct.kichThuoc.tenKichThuoc : '-'}">L</span>
+                                • Đơn giá: <span class="text-danger fw-semibold" th:text="${#numbers.formatDecimal(ct.donGia, 0, 'COMMA', 0, 'POINT')} + 'đ'"></span>
+                            </div>
+                            <div class="small" th:if="${row.daTra > 0}">
+                                <span class="badge bg-warning-subtle text-warning border">Đã yêu cầu trả: <span th:text="${row.daTra}"></span>/<span th:text="${ct.soLuong}"></span></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="small text-muted">Số lượng trả:</span>
+                        <input type="number" th:name="'qty_' + ${ct.id}" class="form-control form-control-sm text-center fw-bold"
+                               style="width: 78px;" min="1" th:max="${row.conLai}" th:value="${row.conLai > 0 ? row.conLai : 0}"
+                               th:disabled="${row.conLai <= 0}">
+                        <span class="small text-muted" th:text="'/ ' + ${row.conLai}"></span>
+                    </div>
+                    <div class="w-100 pt-2 border-top js-exchange-variant-box d-none" th:if="${sp != null}">
+                        <label class="small fw-semibold text-danger mb-1 d-block">Chọn Màu / Size mới muốn đổi:</label>
+                        <select th:name="'exchangeSpct_' + ${ct.id}" class="form-select form-select-sm">
+                            <option th:each="v : ${exchangeVariantsMap[sp.id]}"
+                                    th:value="${v.id}"
+                                    th:selected="${spct != null and v.id == spct.id}"
+                                    th:text="${(v.mauSac != null ? v.mauSac.tenMauSac : '-') + ' / ' + (v.kichThuoc != null ? v.kichThuoc.tenKichThuoc : '-') + ' — ' + #numbers.formatDecimal(v.giaBan, 0, 'POINT', 0, 'POINT') + 'đ (Tồn: ' + v.soLuongTon + ')'}">
+                            </option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Lý do trả hàng -->
+        <div class="mb-4">
+            <label class="form-label fw-bold">2. Chọn lý do trả hàng <span class="text-danger">*</span></label>
+            <div class="row g-2">
+                <div class="col-md-6">
+                    <label class="reason-card d-flex align-items-center gap-2 w-100">
+                        <input type="radio" name="lyDoChinh" value="SAN_PHAM_LOI" class="form-check-input mt-0" required>
+                        <span class="fw-semibold small">Sản phẩm bị lỗi</span>
+                    </label>
+                </div>
+                <div class="col-md-6">
+                    <label class="reason-card d-flex align-items-center gap-2 w-100">
+                        <input type="radio" name="lyDoChinh" value="GIAO_SAI_SAN_PHAM" class="form-check-input mt-0" required>
+                        <span class="fw-semibold small">Giao sai sản phẩm (sai mẫu / màu / size)</span>
+                    </label>
+                </div>
+                <div class="col-md-6">
+                    <label class="reason-card d-flex align-items-center gap-2 w-100">
+                        <input type="radio" name="lyDoChinh" value="KHONG_DUNG_MO_TA" class="form-check-input mt-0" required>
+                        <span class="fw-semibold small">Sản phẩm không đúng mô tả</span>
+                    </label>
+                </div>
+                <div class="col-md-6">
+                    <label class="reason-card d-flex align-items-center gap-2 w-100">
+                        <input type="radio" name="lyDoChinh" value="SAN_PHAM_HU_HONG" class="form-check-input mt-0" required>
+                        <span class="fw-semibold small">Sản phẩm bị hư hỏng khi vận chuyển</span>
+                    </label>
+                </div>
+                <div class="col-md-6">
+                    <label class="reason-card d-flex align-items-center gap-2 w-100">
+                        <input type="radio" name="lyDoChinh" value="DOI_SIZE_MAU" class="form-check-input mt-0" required>
+                        <span class="fw-semibold small">Muốn đổi size / đổi màu khác</span>
+                    </label>
+                </div>
+                <div class="col-md-6">
+                    <label class="reason-card d-flex align-items-center gap-2 w-100">
+                        <input type="radio" name="lyDoChinh" value="LY_DO_KHAC" class="form-check-input mt-0" required>
+                        <span class="fw-semibold small">Lý do khác</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Mô tả chi tiết -->
+        <div class="mb-4">
+            <label class="form-label fw-bold" for="inputMoTa">3. Mô tả chi tiết <span class="text-danger">*</span></label>
+            <textarea name="moTa" id="inputMoTa" rows="3" maxlength="1000" class="form-control" required
+                      placeholder="Mô tả rõ tình trạng sản phẩm, lỗi gặp phải..."></textarea>
+        </div>
+
+        <!-- 4. Bằng chứng ảnh / video -->
+        <div class="mb-4">
+            <label class="form-label fw-bold">4. Tải hình ảnh hoặc video làm bằng chứng <span class="text-danger">*</span></label>
+            <input type="file" name="mediaFiles" id="inputMediaFiles" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" class="form-control" required>
+            <div class="form-text">Tối đa 6 tệp. Chấp nhận ảnh (JPG, PNG, WEBP &le; 5MB) hoặc video (MP4, WEBM, MOV &le; 25MB).</div>
+        </div>
+
+        <!-- 5. Phương thức hoàn tiền (ẩn khi chọn Đổi hàng) -->
+        <div class="mb-4" id="refundMethodSection">
+            <label class="form-label fw-bold">5. Phương thức nhận tiền hoàn <span class="text-danger">*</span></label>
+            <select name="phuongThucHoanTien" id="selectRefundMethod" class="form-select mb-2" required>
+                <option value="CHUYEN_KHOAN">Chuyển khoản ngân hàng</option>
+                <option value="VI_DIEN_TU">Ví điện tử (MoMo / ZaloPay)</option>
+                <option value="TIEN_MAT">Tiền mặt tại cửa hàng</option>
+            </select>
+            <input type="text" name="thongTinNhanTien" id="inputRefundInfo" maxlength="300" class="form-control"
+                   placeholder="Nhập Tên ngân hàng + Số tài khoản + Tên chủ tài khoản (bắt buộc với CK/Ví)...">
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+            <a th:href="@{/don-hang-cua-toi}" class="btn btn-light border px-4">Hủy</a>
+            <button type="submit" class="btn btn-danger fw-bold px-4">
+                <i class="bi bi-send-check me-1"></i> Gửi Yêu Cầu Trả Hàng
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+    const selMethod = document.getElementById('selectRefundMethod');
+    const inpInfo = document.getElementById('inputRefundInfo');
+    const refundSection = document.getElementById('refundMethodSection');
+    function syncRefundInfoReq() {
+        const isExchange = document.querySelector('.js-req-type:checked')?.value === 'DOI_HANG';
+        refundSection.style.display = isExchange ? 'none' : 'block';
+        document.querySelectorAll('.js-exchange-variant-box').forEach(b => b.classList.toggle('d-none', !isExchange));
+        const need = !isExchange && (selMethod.value === 'CHUYEN_KHOAN' || selMethod.value === 'VI_DIEN_TU');
+        inpInfo.required = need;
+        inpInfo.style.display = need ? 'block' : 'none';
+    }
+    selMethod.addEventListener('change', syncRefundInfoReq);
+    document.querySelectorAll('.js-req-type').forEach(r => r.addEventListener('change', syncRefundInfoReq));
+    syncRefundInfoReq();
+
+    document.getElementById('formTaoTraHang').addEventListener('submit', function(e) {
+        const checked = document.querySelectorAll('.item-check:checked');
+        const errBox = document.getElementById('clientErrBox');
+        if (checked.length === 0) {
+            e.preventDefault();
+            errBox.textContent = 'Vui lòng chọn ít nhất 1 sản phẩm muốn trả!';
+            errBox.classList.remove('d-none');
+            return;
+        }
+        const files = document.getElementById('inputMediaFiles').files;
+        if (!files || files.length === 0) {
+            e.preventDefault();
+            errBox.textContent = 'Vui lòng tải lên ít nhất 1 hình ảnh hoặc video bằng chứng!';
+            errBox.classList.remove('d-none');
+        }
+    });
+</script>
+</body>
+</html>

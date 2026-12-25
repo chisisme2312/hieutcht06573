@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<body>
+<div th:fragment="receiptStyles">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&subset=vietnamese&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --receipt-width: 80mm;
+        }
+        .receipt-paper {
+            width: var(--receipt-width);
+            max-width: 100%;
+            margin: 0 auto;
+            background: #ffffff;
+            color: #000000;
+            font-family: 'Roboto Mono', 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 1.45;
+            padding: 6mm 4mm;
+            box-sizing: border-box;
+        }
+        .receipt-center { text-align: center; }
+        .receipt-shop-name { font-size: 15px; font-weight: 700; letter-spacing: 0.4px; margin-bottom: 2px; }
+        .receipt-muted { font-size: 11px; color: #111111; }
+        .receipt-title { font-size: 14px; font-weight: 700; margin: 6px 0 4px; letter-spacing: 0.5px; }
+        .receipt-dash { border-top: 1px dashed #000000; margin: 6px 0; }
+        .receipt-meta-row { display: flex; justify-content: space-between; gap: 6px; font-size: 11.5px; margin-bottom: 2px; }
+        .receipt-meta-row span:last-child { text-align: right; word-break: break-word; }
+        .receipt-item { padding: 4px 0; border-bottom: 1px dotted #999999; break-inside: avoid; page-break-inside: avoid; }
+        .receipt-item:last-child { border-bottom: none; }
+        .receipt-item-name { font-weight: 700; font-size: 12px; word-break: break-word; }
+        .receipt-item-sub { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 2px; }
+        .receipt-item-variant { font-size: 10.5px; color: #222222; }
+        .receipt-item-calc { font-size: 11.5px; text-align: right; white-space: nowrap; }
+        .receipt-money { white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .receipt-total-row { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; margin-bottom: 3px; }
+        .receipt-grand-total { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 15px; font-weight: 700; margin-top: 4px; }
+        .receipt-online-box { font-size: 11px; word-break: break-word; }
+        @media print {
+            @page {
+                size: 80mm auto;
+                margin: 0;
+            }
+            html, body {
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                width: var(--receipt-width) !important;
+            }
+            .no-print { display: none !important; }
+            .receipt-paper {
+                width: var(--receipt-width) !important;
+                margin: 0 !important;
+                padding: 4mm 3.5mm !important;
+                box-shadow: none !important;
+                border: none !important;
+            }
+        }
+    </style>
+</div>
+
+<div th:fragment="receiptBody" class="receipt-paper" id="receiptContent">
+    <div class="receipt-center">
+        <div class="receipt-shop-name" th:text="${shopName}">LUÔN VUI TƯƠI SHOP</div>
+        <div class="receipt-muted" th:text="${shopAddress}">Số 123 Xuân Thủy, Cầu Giấy, Hà Nội</div>
+        <div class="receipt-muted">Hotline: <span th:text="${shopPhone}">0989.792.893</span></div>
+        <div class="receipt-muted" th:text="${shopSlogan}">Thời trang nam chuẩn form</div>
+        <div class="receipt-dash"></div>
+        <div class="receipt-title">HÓA ĐƠN BÁN HÀNG</div>
+    </div>
+
+    <div class="receipt-dash"></div>
+
+    <div class="receipt-meta-row">
+        <span>Mã HĐ:</span>
+        <strong th:text="${hoaDon.maHoaDon}">POS001</strong>
+    </div>
+    <div class="receipt-meta-row">
+        <span>Ngày giờ:</span>
+        <span th:text="${hoaDon.ngayTao != null ? #temporals.format(hoaDon.ngayTao, 'dd/MM/yyyy HH:mm') : '-'}"></span>
+    </div>
+    <div class="receipt-meta-row">
+        <span>Thu ngân:</span>
+        <span th:text="${hoaDon.nhanVien != null ? hoaDon.nhanVien.hoVaTen : 'Hệ thống Online'}">-</span>
+    </div>
+    <div class="receipt-meta-row">
+        <span>Khách hàng:</span>
+        <span th:text="${hoaDon.khachHang != null ? hoaDon.khachHang.hoTen : 'Khách vãng lai'}">Khách vãng lai</span>
+    </div>
+    <div class="receipt-meta-row">
+        <span>Hình thức:</span>
+        <span th:text="${hoaDon.hinhThucMuaHang ? 'Tại quầy' : 'Online'}">Tại quầy</span>
+    </div>
+    <div class="receipt-meta-row">
+        <span>Thanh toán:</span>
+        <span th:text="${hoaDon.phuongThucThanhToan ? 'Chuyển khoản QR' : 'Tiền mặt / COD'}">Tiền mặt</span>
+    </div>
+
+    <div class="receipt-dash"></div>
+
+    <!-- Danh sách sản phẩm: mỗi món 2 dòng, KHÔNG in mã SKU dài -->
+    <div>
+        <div class="receipt-item" th:each="ct : ${chiTietHoaDon}">
+            <div class="receipt-item-name"
+                 th:text="${ct.sanPhamChiTiet != null and ct.sanPhamChiTiet.sanPham != null ? ct.sanPhamChiTiet.sanPham.tenSanPham : 'Sản phẩm'}">
+                Áo Thun Cotton
+            </div>
+            <div class="receipt-item-sub">
+                <span class="receipt-item-variant">
+                    <span th:text="${ct.sanPhamChiTiet != null and ct.sanPhamChiTiet.mauSac != null ? ct.sanPhamChiTiet.mauSac.tenMauSac : '-'}">Đen</span>
+                    /
+                    <span th:text="${ct.sanPhamChiTiet != null and ct.sanPhamChiTiet.kichThuoc != null ? ct.sanPhamChiTiet.kichThuoc.tenKichThuoc : '-'}">L</span>
+                </span>
+                <span class="receipt-item-calc">
+                    <span th:text="${ct.soLuong}">1</span> x
+                    <span class="receipt-money" th:text="${#numbers.formatDecimal(ct.donGia, 0, 'POINT', 0, 'POINT')} + 'đ'">199.000đ</span>
+                    &nbsp;=&nbsp;
+                    <strong class="receipt-money" th:text="${#numbers.formatDecimal(ct.thanhTien, 0, 'POINT', 0, 'POINT')} + 'đ'">199.000đ</strong>
+                </span>
+            </div>
+        </div>
+        <div th:if="${#lists.isEmpty(chiTietHoaDon)}" class="receipt-center receipt-muted py-2">
+            (Không có sản phẩm)
+        </div>
+    </div>
+
+    <div class="receipt-dash"></div>
+
+    <div class="receipt-total-row">
+        <span>Tổng tiền hàng:</span>
+        <span class="receipt-money" th:text="${#numbers.formatDecimal(hoaDon.tienTruocGiam != null ? hoaDon.tienTruocGiam : hoaDon.tongTien, 0, 'POINT', 0, 'POINT')} + 'đ'">199.000đ</span>
+    </div>
+    <div class="receipt-total-row" th:if="${hoaDon.giamGia != null}">
+        <span>Giảm (<span th:text="${hoaDon.giamGia.maGiamGia}">VC</span>):</span>
+        <span class="receipt-money" th:text="'-' + ${#numbers.formatDecimal(hoaDon.tienGiam, 0, 'POINT', 0, 'POINT')} + 'đ'">-20.000đ</span>
+    </div>
+    <div class="receipt-total-row" th:if="${hoaDon.phiGiaoHang != null and hoaDon.phiGiaoHang.compareTo(T(java.math.BigDecimal).ZERO) > 0}">
+        <span>Phí giao hàng:</span>
+        <span class="receipt-money" th:text="${#numbers.formatDecimal(hoaDon.phiGiaoHang, 0, 'POINT', 0, 'POINT')} + 'đ'">30.000đ</span>
+    </div>
+
+    <div class="receipt-dash"></div>
+
+    <div class="receipt-grand-total">
+        <span>TỔNG THANH TOÁN:</span>
+        <span class="receipt-money" th:text="${#numbers.formatDecimal(hoaDon.tongTien, 0, 'POINT', 0, 'POINT')} + 'đ'">199.000đ</span>
+    </div>
+
+    <!-- Thông tin nhận hàng đối với đơn Online -->
+    <th:block th:if="${hoaDon.hinhThucMuaHang != true and normalizedAddress != null and !normalizedAddress.isEmpty()}">
+        <div class="receipt-dash"></div>
+        <div class="receipt-online-box">
+            <strong>Giao tới:</strong>
+            <span th:text="${normalizedAddress}"></span>
+        </div>
+    </th:block>
+
+    <div class="receipt-dash"></div>
+    <div class="receipt-center receipt-muted">
+        <div><strong>Cảm ơn quý khách, hẹn gặp lại!</strong></div>
+        <div>Đổi trả trong 7 ngày còn nguyên tem mác.</div>
+    </div>
+</div>
+</body>
+</html>

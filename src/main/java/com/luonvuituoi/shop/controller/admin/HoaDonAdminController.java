@@ -3,7 +3,9 @@ package com.luonvuituoi.shop.controller.admin;
 import com.luonvuituoi.shop.entity.HoaDon;
 import com.luonvuituoi.shop.repository.HoaDonRepository;
 import com.luonvuituoi.shop.service.BanHangService;
+import com.luonvuituoi.shop.service.DiaChiService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -19,6 +21,18 @@ import java.util.Locale;
 public class HoaDonAdminController {
     private final HoaDonRepository hoaDonRepository;
     private final BanHangService banHangService;
+
+    @Value("${shop.name:LUÔN VUI TƯƠI SHOP}")
+    private String shopName;
+
+    @Value("${shop.address:Số 123 Xuân Thủy, Cầu Giấy, Hà Nội}")
+    private String shopAddress;
+
+    @Value("${shop.phone:0989.792.893}")
+    private String shopPhone;
+
+    @Value("${shop.slogan:Thời trang nam chuẩn form & phong cách tối giản}")
+    private String shopSlogan;
 
     @GetMapping
     public String danhSach(
@@ -89,8 +103,27 @@ public class HoaDonAdminController {
     @GetMapping("/{id}")
     public String chiTiet(@PathVariable Integer id, Model model) {
         HoaDon hd = hoaDonRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Không tìm thấy hóa đơn."));
-        model.addAttribute("hoaDon", hd);
-        model.addAttribute("chiTietHoaDon", banHangService.layChiTiet(id));
+        populateReceiptModel(hd, model);
         return "admin/hoa-don/chi-tiet";
+    }
+
+    /**
+     * Trang in biên lai siêu thị khổ 80mm (không chứa layout admin, tự gọi window.print).
+     */
+    @GetMapping("/{id}/in")
+    public String inHoaDon(@PathVariable Integer id, Model model) {
+        HoaDon hd = hoaDonRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Không tìm thấy hóa đơn."));
+        populateReceiptModel(hd, model);
+        return "admin/hoa-don/in";
+    }
+
+    private void populateReceiptModel(HoaDon hd, Model model) {
+        model.addAttribute("hoaDon", hd);
+        model.addAttribute("chiTietHoaDon", banHangService.layChiTiet(hd.getId()));
+        model.addAttribute("normalizedAddress", DiaChiService.normalizeAddressString(hd.getDiaChiGiaoHang()));
+        model.addAttribute("shopName", shopName);
+        model.addAttribute("shopAddress", shopAddress);
+        model.addAttribute("shopPhone", shopPhone);
+        model.addAttribute("shopSlogan", shopSlogan);
     }
 }

@@ -343,6 +343,7 @@
                         <span class="text-muted ms-3"><i class="bi bi-calendar3 me-1"></i> <span th:text="${donHang.ngayTao != null ? #temporals.format(donHang.ngayTao, 'dd-MM-yyyy HH:mm') : ''}">25-10-2026</span></span>
                     </div>
                     <div class="d-flex align-items-center gap-2">
+                        <span th:if="${donHang.trangThai == 'Chờ thanh toán'}" class="badge-status status-pending" th:text="${donHang.trangThai}">Chờ thanh toán</span>
                         <span th:if="${donHang.trangThai == 'Chờ xác nhận'}" class="badge-status status-pending" th:text="${donHang.trangThai}">Chờ xác nhận</span>
                         <span th:if="${donHang.trangThai == 'Đã xác nhận'}" class="badge-status status-shipping" th:text="${donHang.trangThai}">Đã xác nhận</span>
                         <span th:if="${donHang.trangThai == 'Đang giao hàng'}" class="badge-status status-shipping" th:text="${donHang.trangThai}">Đang giao hàng</span>
@@ -350,6 +351,8 @@
                         <span th:if="${donHang.trangThai == 'Đã hủy'}" class="badge-status status-cancelled" th:text="${donHang.trangThai}">Đã hủy</span>
                         <span th:if="${donHang.trangThai == 'Yêu cầu trả hàng'}" class="badge-status bg-warning text-dark" th:text="${donHang.trangThai}">Yêu cầu trả hàng</span>
                         <span th:if="${donHang.trangThai == 'Đã hoàn tiền'}" class="badge-status bg-info text-dark" th:text="${donHang.trangThai}">Đã hoàn tiền</span>
+                        <span th:if="${donHang.phuongThucThanhToan == true and donHang.daThanhToan == true and donHang.trangThai != 'Đã hủy' and donHang.trangThai != 'Đã hoàn tiền'}" class="badge bg-success-subtle text-success border border-success-subtle">Đã thanh toán CK</span>
+                        <span th:if="${donHang.phuongThucThanhToan == true and donHang.daThanhToan != true and donHang.trangThai != 'Đã hủy'}" class="badge bg-light text-secondary border">Chưa thanh toán</span>
                         <span th:if="${donHang.trangThai == 'Đã hủy' and donHang.canHoanTien == true}" class="badge bg-warning text-dark">Chờ hoàn tiền</span>
                     </div>
                 </div>
@@ -370,10 +373,14 @@
                         <div>
                             <strong>Yêu cầu trả hàng:</strong>
                             <span class="fw-bold text-danger" th:text="${donHang.maYeuCauTraHang}">TH...</span>
-                            — <span class="badge bg-dark" th:text="${donHang.trangThaiTraHang}">CHO_DUYET</span>
+                            — <span class="badge bg-dark" th:text="${T(com.luonvuituoi.shop.constant.TrangThaiTraHang).label(donHang.trangThaiTraHang)}">CHO_DUYET</span>
                         </div>
-                        <span class="text-muted" th:if="${donHang.soTienHoanTraHang != null}"
-                              th:text="'Số tiền hoàn: ' + ${#numbers.formatDecimal(donHang.soTienHoanTraHang, 0, 'COMMA', 0, 'POINT')} + 'đ'"></span>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="text-muted" th:if="${donHang.soTienHoanTraHang != null}"
+                                  th:text="'Số tiền hoàn: ' + ${#numbers.formatDecimal(donHang.soTienHoanTraHang, 0, 'COMMA', 0, 'POINT')} + 'đ'"></span>
+                            <a th:if="${donHang.phieuTraHangId != null}" th:href="@{'/tra-hang/chi-tiet/' + ${donHang.phieuTraHangId}}"
+                               class="btn btn-outline-danger btn-xs py-0 px-2 fw-semibold">Theo dõi chi tiết</a>
+                        </div>
                     </div>
                     <div class="mt-1 text-dark" th:if="${donHang.ghiChuAdminTraHang != null and !donHang.ghiChuAdminTraHang.isEmpty()}">
                         <strong>Phản hồi của shop:</strong> <span th:text="${donHang.ghiChuAdminTraHang}"></span>
@@ -416,6 +423,11 @@
                         </span>
                     </div>
                     <div class="d-flex flex-wrap gap-2">
+                        <a th:if="${donHang.coTheThanhToanQr}"
+                           th:href="@{'/dat-hang/cho-chuyen-khoan/' + ${donHang.id}}"
+                           class="btn btn-danger btn-sm fw-bold">
+                            <i class="bi bi-qr-code me-1"></i> Tiếp Tục Chuyển Khoản
+                        </a>
                         <form th:if="${donHang.coTheNhanHang}"
                               th:action="@{'/don-hang-cua-toi/da-nhan-hang/' + ${donHang.id}}"
                               method="post"

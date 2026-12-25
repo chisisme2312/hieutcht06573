@@ -24,6 +24,11 @@ public class AdminSecurityInterceptor implements HandlerInterceptor {
             String uri = request.getRequestURI();
             String query = request.getQueryString();
             String fullUrl = (query != null && !query.isBlank()) ? (uri + "?" + query) : uri;
+            // Nếu request là POST (vd: bấm nút sau khi mất session) thì không redirect về URL POST sau khi login
+            if (!"GET".equalsIgnoreCase(request.getMethod())) {
+                String referer = request.getHeader("Referer");
+                fullUrl = (referer != null && referer.contains("/admin")) ? "/admin" : "/admin";
+            }
             String encoded = URLEncoder.encode(fullUrl, StandardCharsets.UTF_8);
             response.sendRedirect("/login?redirect=" + encoded + "&error=login_required");
             return false;
