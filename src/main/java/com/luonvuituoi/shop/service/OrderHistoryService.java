@@ -364,4 +364,23 @@ public class OrderHistoryService {
             huyDonHetHanChuyenKhoan(hd.getId());
         }
     }
+
+    /**
+     * Job chạy nền mỗi 1 giờ: tự động chuyển đơn online "Đang giao hàng" quá 7 ngày sang "Đã hoàn thành"
+     * nếu khách hàng không bấm xác nhận nhận hàng.
+     */
+    @Scheduled(fixedDelay = 3600000)
+    @Transactional
+    public void tuDongHoanThanhDonDangGiaoQuaHan() {
+        LocalDateTime cutoff = LocalDateTime.now().minusDays(7);
+        List<HoaDon> overdue = hoaDonRepository.findByHinhThucMuaHangFalseAndTrangThaiAndNgayTaoBefore(
+                TrangThaiDonHang.DANG_GIAO_HANG, cutoff
+        );
+        for (HoaDon hd : overdue) {
+            hd.setTrangThai(TrangThaiDonHang.DA_HOAN_THANH);
+            hd.setNgayHoanThanh(LocalDateTime.now());
+            hd.setDaThanhToan(true);
+            hoaDonRepository.save(hd);
+        }
+    }
 }

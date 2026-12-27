@@ -138,12 +138,6 @@ public class DonHangAdminController {
                     filterTrangThai, filterKeyword, filterPhuongThuc, filterTuNgay, filterDenNgay);
         }
 
-        if (TrangThaiDonHang.DA_HOAN_THANH.equalsIgnoreCase(trangThaiMoi)) {
-            String msg = "Admin không được chuyển đơn online sang 'Đã hoàn thành'! Chỉ khách hàng mới xác nhận đã nhận hàng.";
-            return ajaxOrRedirectError(isAjax, HttpStatus.BAD_REQUEST, msg, hd, request, response, ra,
-                    filterTrangThai, filterKeyword, filterPhuongThuc, filterTuNgay, filterDenNgay);
-        }
-
         if ("Đã hủy".equalsIgnoreCase(trangThaiMoi)) {
             try {
                 HoaDon cancelled = orderHistoryService.huyDonKhongHoanKho(id, "Quản trị viên hủy đơn", "ADMIN");
@@ -161,7 +155,8 @@ public class DonHangAdminController {
 
         boolean validTransition =
                 (TrangThaiDonHang.CHO_XAC_NHAN.equalsIgnoreCase(trangThaiCu) && TrangThaiDonHang.DA_XAC_NHAN.equalsIgnoreCase(trangThaiMoi))
-             || (TrangThaiDonHang.DA_XAC_NHAN.equalsIgnoreCase(trangThaiCu) && TrangThaiDonHang.DANG_GIAO_HANG.equalsIgnoreCase(trangThaiMoi));
+             || (TrangThaiDonHang.DA_XAC_NHAN.equalsIgnoreCase(trangThaiCu) && TrangThaiDonHang.DANG_GIAO_HANG.equalsIgnoreCase(trangThaiMoi))
+             || (TrangThaiDonHang.DANG_GIAO_HANG.equalsIgnoreCase(trangThaiCu) && TrangThaiDonHang.DA_HOAN_THANH.equalsIgnoreCase(trangThaiMoi));
 
         if (!validTransition) {
             String msg = "Không thể chuyển đơn [" + hd.getMaHoaDon() + "] từ [" + trangThaiCu + "] sang [" + trangThaiMoi + "]!";
@@ -170,6 +165,10 @@ public class DonHangAdminController {
         }
 
         hd.setTrangThai(trangThaiMoi);
+        if (TrangThaiDonHang.DA_HOAN_THANH.equalsIgnoreCase(trangThaiMoi)) {
+            hd.setNgayHoanThanh(java.time.LocalDateTime.now());
+            hd.setDaThanhToan(true);
+        }
         HoaDon saved = hoaDonRepository.save(hd);
         String okMsg = "Cập nhật trạng thái đơn [" + saved.getMaHoaDon() + "] thành [" + trangThaiMoi + "] thành công!";
 

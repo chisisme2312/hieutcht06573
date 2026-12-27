@@ -241,15 +241,6 @@
 
                                     <!-- Quy tắc nút cho đơn ONLINE -->
                                     <th:block th:if="${hd.hinhThucMuaHang != true}">
-                                        <!-- Xác nhận đã nhận chuyển khoản -->
-                                        <form th:if="${hd.phuongThucThanhToan == true and hd.daThanhToan != true and (hd.trangThai == 'Chờ xác nhận' or hd.trangThai == 'Đã xác nhận')}"
-                                              th:action="@{/admin/don-hang/xac-nhan-thanh-toan}" method="post" class="d-inline js-ajax-order-form">
-                                            <input type="hidden" name="id" th:value="${hd.id}">
-                                            <button type="submit" class="btn btn-outline-success btn-sm fw-semibold" title="Xác nhận đã nhận tiền chuyển khoản">
-                                                <i class="bi bi-cash-coin"></i> Đã CK
-                                            </button>
-                                        </form>
-
                                         <!-- Chờ xác nhận: [Xem] [Duyệt] [Hủy] -->
                                         <form th:if="${hd.trangThai == 'Chờ xác nhận'}"
                                               th:action="@{/admin/don-hang/cap-nhat-trang-thai}" method="post" class="d-inline js-ajax-order-form">
@@ -269,6 +260,17 @@
                                             <input type="hidden" name="expectedTrangThai" th:value="${hd.trangThai}">
                                             <button type="submit" class="btn btn-outline-info btn-sm fw-semibold" title="Giao hàng">
                                                 <i class="bi bi-truck"></i> Giao
+                                            </button>
+                                        </form>
+
+                                        <!-- Đang giao hàng: [Xem] [Đã giao] -->
+                                        <form th:if="${hd.trangThai == 'Đang giao hàng'}"
+                                              th:action="@{/admin/don-hang/cap-nhat-trang-thai}" method="post" class="d-inline js-ajax-order-form">
+                                            <input type="hidden" name="id" th:value="${hd.id}">
+                                            <input type="hidden" name="trangThaiMoi" value="Đã hoàn thành">
+                                            <input type="hidden" name="expectedTrangThai" th:value="${hd.trangThai}">
+                                            <button type="submit" class="btn btn-outline-success btn-sm fw-semibold" title="Xác nhận shipper đã giao thành công">
+                                                <i class="bi bi-check2-circle"></i> Đã giao
                                             </button>
                                         </form>
 

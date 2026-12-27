@@ -282,20 +282,31 @@ public class CheckoutController {
                 return "redirect:/checkout";
             }
 
-        // BƯỚC 1: Kiểm tra và trừ tồn kho nguyên tử (Atomic deduction) cho tất cả sản phẩm
-        // Nếu có 2 khách cùng mua 50 cái áo cùng lúc, query atomic sẽ chặn người thứ hai và rollback an toàn
+        boolean isBanking = "BANKING".equalsIgnoreCase(phuongThucThanhToan);
+
+        // BƯỚC 1: Kiểm tra tồn kho; với COD thì trừ kho ngay, với Chuyển khoản sẽ trừ khi khách bấm "Tôi đã chuyển khoản"
         for (CartItemDto item : cart.getItems()) {
-            int updated = sanPhamChiTietRepository.truTonKhoAtomic(item.getSanPhamChiTietId(), item.getSoLuong());
-            if (updated <= 0) {
-                // Hết hàng hoặc không đủ số lượng tồn
+            if (isBanking) {
                 var currentOpt = sanPhamChiTietRepository.findById(item.getSanPhamChiTietId());
                 int tonHienTai = currentOpt.map(SanPhamChiTiet::getSoLuongTon).orElse(0);
-                String tenSp = item.getTenSanPham() + " (" + item.getTenMauSac() + " - " + item.getTenKichThuoc() + ")";
-                ra.addFlashAttribute("thongBaoLoi", "Sản phẩm [" + tenSp + "] không đủ số lượng tồn kho (chỉ còn " + tonHienTai + " cái). Vui lòng cập nhật lại giỏ hàng!");
-                return "redirect:/gio-hang";
+                if (currentOpt.isEmpty() || !Boolean.TRUE.equals(currentOpt.get().getTrangThai()) || tonHienTai < item.getSoLuong()) {
+                    String tenSp = item.getTenSanPham() + " (" + item.getTenMauSac() + " - " + item.getTenKichThuoc() + ")";
+                    ra.addFlashAttribute("thongBaoLoi", "Sản phẩm [" + tenSp + "] không đủ số lượng tồn kho (chỉ còn " + tonHienTai + " cái). Vui lòng cập nhật lại giỏ hàng!");
+                    return "redirect:/gio-hang";
+                }
+            } else {
+                int updated = sanPhamChiTietRepository.truTonKhoAtomic(item.getSanPhamChiTietId(), item.getSoLuong());
+                if (updated <= 0) {
+                    // Hết hàng hoặc không đủ số lượng tồn
+                    var currentOpt = sanPhamChiTietRepository.findById(item.getSanPhamChiTietId());
+                    int tonHienTai = currentOpt.map(SanPhamChiTiet::getSoLuongTon).orElse(0);
+                    String tenSp = item.getTenSanPham() + " (" + item.getTenMauSac() + " - " + item.getTenKichThuoc() + ")";
+                    ra.addFlashAttribute("thongBaoLoi", "Sản phẩm [" + tenSp + "] không đủ số lượng tồn kho (chỉ còn " + tonHienTai + " cái). Vui lòng cập nhật lại giỏ hàng!");
+                    return "redirect:/gio-hang";
+                }
+                // Tự động chuyển ngừng hoạt động nếu tồn kho về 0
+                sanPhamChiTietRepository.capNhatHetHang(item.getSanPhamChiTietId());
             }
-            // Tự động chuyển ngừng hoạt động nếu tồn kho về 0
-            sanPhamChiTietRepository.capNhatHetHang(item.getSanPhamChiTietId());
         }
 
         // BƯỚC 2: Khách hàng đã đăng nhập
@@ -380,7 +391,6 @@ public class CheckoutController {
         hd.setTienTruocGiam(tamTinh);
         hd.setPhiGiaoHang(phiShip);
         hd.setTongTien(tongThanhToan);
-        boolean isBanking = "BANKING".equalsIgnoreCase(phuongThucThanhToan);
         hd.setPhuongThucThanhToan(isBanking); // true = Chuyển khoản, false = COD
         hd.setDaThanhToan(false);
         hd.setHinhThucMuaHang(false); // false = Mua Online
@@ -487,6 +497,23 @@ public class CheckoutController {
             orderHistoryService.huyDonHetHanChuyenKhoan(id);
             ra.addFlashAttribute("thongBaoLoi", "Đã quá thời gian 10 phút chờ chuyển khoản, đơn hàng đã tự động hủy!");
             return "redirect:/don-hang-cua-toi?trangThai=da-huy";
+        }
+
+        // Trừ tồn kho nguyên tử tại thời điểm khách xác nhận đã chuyển khoản
+        List<HoaDonChiTiet> chiTietList = hoaDonChiTietRepository.findByHoaDonId(id);
+        for (HoaDonChiTiet ct : chiTietList) {
+            if (ct.getSanPhamChiTiet() == null) continue;
+            int updated = sanPhamChiTietRepository.truTonKhoAtomic(ct.getSanPhamChiTiet().getId(), ct.getSoLuong());
+            if (updated <= 0) {
+                org.springframework.transaction.interceptor.TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+                int tonHienTai = sanPhamChiTietRepository.findById(ct.getSanPhamChiTiet().getId())
+                        .map(SanPhamChiTiet::getSoLuongTon).orElse(0);
+                String tenSp = ct.getSanPhamChiTiet().getSanPham() != null
+                        ? ct.getSanPhamChiTiet().getSanPham().getTenSanPham() : "Sản phẩm";
+                ra.addFlashAttribute("thongBaoLoi", "Sản phẩm [" + tenSp + "] hiện không đủ tồn kho (chỉ còn " + tonHienTai + " cái)!");
+                return "redirect:/dat-hang/cho-chuyen-khoan/" + id;
+            }
+            sanPhamChiTietRepository.capNhatHetHang(ct.getSanPhamChiTiet().getId());
         }
 
         hd.setDaThanhToan(true);

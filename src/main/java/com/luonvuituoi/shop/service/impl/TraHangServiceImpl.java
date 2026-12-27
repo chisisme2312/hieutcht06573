@@ -166,6 +166,14 @@ public class TraHangServiceImpl implements TraHangService {
         List<ChiTietTraHang> selectedItems = new ArrayList<>();
         BigDecimal totalRefundExpected = BigDecimal.ZERO;
 
+        // Tiền hàng thực trả = Tổng thanh toán - Phí giao hàng (không hoàn tiền ship và không hoàn phần được giảm bởi voucher)
+        BigDecimal phiShip = hd.getPhiGiaoHang() != null ? hd.getPhiGiaoHang() : BigDecimal.ZERO;
+        BigDecimal tongThanhToan = hd.getTongTien() != null ? hd.getTongTien() : BigDecimal.ZERO;
+        BigDecimal tienHangThucTra = tongThanhToan.subtract(phiShip).max(BigDecimal.ZERO);
+        BigDecimal tienTruocGiam = hd.getTienTruocGiam() != null ? hd.getTienTruocGiam() : BigDecimal.ZERO;
+        boolean hasDiscountProration = tienTruocGiam.compareTo(BigDecimal.ZERO) > 0
+                && tienHangThucTra.compareTo(tienTruocGiam) < 0;
+
         for (Map.Entry<Integer, Integer> entry : itemQuantities.entrySet()) {
             Integer hdctId = entry.getKey();
             Integer qty = entry.getValue();
@@ -186,8 +194,20 @@ public class TraHangServiceImpl implements TraHangService {
                 throw new IllegalArgumentException("Số lượng trả vượt quá số lượng còn có thể trả (" + conLai + ")!");
             }
 
-            BigDecimal donGia = hdct.getDonGia() != null ? hdct.getDonGia() : BigDecimal.ZERO;
-            BigDecimal thanhTien = donGia.multiply(BigDecimal.valueOf(qty));
+            BigDecimal donGiaGoc = hdct.getDonGia() != null ? hdct.getDonGia() : BigDecimal.ZERO;
+            BigDecimal thanhTienGoc = donGiaGoc.multiply(BigDecimal.valueOf(qty));
+            BigDecimal thanhTien = thanhTienGoc;
+            if (hasDiscountProration) {
+                thanhTien = thanhTienGoc.multiply(tienHangThucTra)
+                        .divide(tienTruocGiam, 0, java.math.RoundingMode.HALF_UP);
+                BigDecimal remainingCap = tienHangThucTra.subtract(totalRefundExpected).max(BigDecimal.ZERO);
+                if (thanhTien.compareTo(remainingCap) > 0) {
+                    thanhTien = remainingCap;
+                }
+            }
+            BigDecimal donGia = qty > 0
+                    ? thanhTien.divide(BigDecimal.valueOf(qty), 0, java.math.RoundingMode.HALF_UP)
+                    : BigDecimal.ZERO;
             totalRefundExpected = totalRefundExpected.add(thanhTien);
 
             SanPhamChiTiet targetVariant = null;
@@ -571,6 +591,7 @@ public class TraHangServiceImpl implements TraHangService {
 
         int totalRestocked = 0;
         int totalDamaged = 0;
+        boolean hasEligibleItem = false;
         BigDecimal totalRefund = BigDecimal.ZERO;
 
         for (ChiTietTraHang ct : dbItems) {
@@ -597,6 +618,7 @@ public class TraHangServiceImpl implements TraHangService {
             }
 
             if (in.duDieuKienHoanTien()) {
+                hasEligibleItem = true;
                 totalRefund = totalRefund.add(ct.getThanhTienHoan());
             }
         }
@@ -618,7 +640,7 @@ public class TraHangServiceImpl implements TraHangService {
         phieu.setTongTienHoanDuKien(totalRefund);
         phieu.setNgayCapNhat(now);
 
-        if (totalRefund.compareTo(BigDecimal.ZERO) > 0) {
+        if (hasEligibleItem) {
             phieu.setTrangThai(TrangThaiTraHang.CHO_HOAN_TIEN);
             phieuTraHangRepository.save(phieu);
 

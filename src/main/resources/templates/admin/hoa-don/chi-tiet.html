@@ -107,15 +107,6 @@
                                     <span th:if="${hoaDon.daThanhToan == true}" class="badge bg-success-subtle text-success border">Đã nhận CK</span>
                                     <span th:unless="${hoaDon.daThanhToan == true}" class="badge bg-light text-secondary border">Chưa nhận CK</span>
                                 </span>
-                                <form th:if="${hoaDon.phuongThucThanhToan == true and hoaDon.daThanhToan != true and hoaDon.trangThai != 'Đã hủy'}"
-                                      th:action="@{/admin/don-hang/xac-nhan-thanh-toan}" method="post" class="d-inline ms-1"
-                                      onsubmit="return confirm('Xác nhận khách đã chuyển khoản thanh toán cho đơn hàng này?')">
-                                    <input type="hidden" name="id" th:value="${hoaDon.id}">
-                                    <input type="hidden" name="redirectUrl" th:value="'/admin/hoa-don/' + ${hoaDon.id}">
-                                    <button type="submit" class="btn btn-outline-success btn-sm py-0 px-2 fw-semibold">
-                                        <i class="bi bi-cash-coin"></i> Xác nhận đã CK
-                                    </button>
-                                </form>
                             </div>
                             <div class="col-12" th:if="${normalizedAddress != null and !normalizedAddress.isEmpty()}">
                                 <div class="p-2 bg-light rounded border mt-1">

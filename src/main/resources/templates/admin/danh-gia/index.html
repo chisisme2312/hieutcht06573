@@ -53,7 +53,6 @@
                             <th>Nội dung</th>
                             <th>Ngày tạo</th>
                             <th>Trạng thái</th>
-                            <th class="text-end">Thao tác</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -67,16 +66,9 @@
                                 <span class="badge" th:classappend="${dg.trangThai ? 'bg-success' : 'bg-secondary'}"
                                       th:text="${dg.trangThai ? 'Đang hiện' : 'Đang ẩn'}">Đang hiện</span>
                             </td>
-                            <td class="text-end">
-                                <form th:action="@{'/admin/danh-gia/doi-trang-thai/' + ${dg.id}}" method="post" class="d-inline">
-                                    <button type="submit" class="btn btn-sm"
-                                            th:classappend="${dg.trangThai ? 'btn-outline-secondary' : 'btn-outline-success'}"
-                                            th:text="${dg.trangThai ? 'Ẩn' : 'Hiện'}">Ẩn</button>
-                                </form>
-                            </td>
                         </tr>
                         <tr th:if="${reviewPage.empty}">
-                            <td colspan="7" class="text-center py-4 text-muted">Không có đánh giá nào.</td>
+                            <td colspan="6" class="text-center py-4 text-muted">Không có đánh giá nào.</td>
                         </tr>
                         </tbody>
                     </table>
